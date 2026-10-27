@@ -53,7 +53,7 @@ class m261023_142950_init_rbac extends Migration
         $auth->addChild($lider, $editFamily);
         $auth->addChild($lider, $eliminateFamily);
         $auth->addChild($lider, $viewFamily);   //! Permissões precisam de regras para controlar o acesso de melhor maneira
-        $auth->addChild($member, $viewFamily);  //TODO: Adicionar as regras à próxima migration
+        $auth->addChild($member, $viewFamily);  //TODO: Adicionar as regras para controlar acesso das familias
     }
 
     /**
@@ -64,8 +64,6 @@ class m261023_142950_init_rbac extends Migration
         // Remover todos os roles e permissões do RBAC
         $auth = Yii::$app->authManager;
         $auth->removeAll();
-        
-        return false;
     }
 
     /*
