@@ -11,7 +11,7 @@ class m261027_153951_create_rendimentos_permissions extends Migration
     {
         $auth = Yii::$app->authManager;
         
-        // Permissões das despesas
+        // Permissões dos Rendimentos 
         $viewRendimentos = $auth->createPermission('viewRendimentos');
         $createRendimentos = $auth->createPermission('createRendimentos');
         $editRendimentos = $auth->createPermission('editRendimentos');

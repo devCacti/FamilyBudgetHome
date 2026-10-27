@@ -12,7 +12,7 @@ class m261027_162224_create_orcamentos_permissions extends Migration
 
         $auth = Yii::$app->authManager;
         
-        // Permissões das despesas
+        // Permissões dos Orçamentos 
         $viewOrcamentos = $auth->createPermission('viewOrcamentos');
         $editOrcamentos = $auth->createPermission('editOrcamentos');
 
