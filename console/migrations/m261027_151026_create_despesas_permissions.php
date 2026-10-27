@@ -32,8 +32,10 @@ class m261027_151026_create_despesas_permissions extends Migration
         $auth->addChild($lider, $editDespesas);
         $auth->addChild($lider, $deleteDespesas);
         
-        $auth->addChild($member, $viewDespesas);
         $auth->addChild($member, $createDespesas);
+
+        // O membro só vê, edita e elimina as despesas que criou
+        $auth->addChild($member, $viewDespesas);
         $auth->addChild($member, $editDespesas);
         $auth->addChild($member, $deleteDespesas);
     }
