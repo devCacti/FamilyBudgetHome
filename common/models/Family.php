@@ -9,7 +9,7 @@ class Family extends ActiveRecord {
      * {@inheritDoc}
      */
     public static function tableName() {
-        return '{{%family}}';
+        return '{{%families}}';
     }
 
     /**
