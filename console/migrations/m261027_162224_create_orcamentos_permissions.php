@@ -13,18 +13,18 @@ class m261027_162224_create_orcamentos_permissions extends Migration
         $auth = Yii::$app->authManager;
         
         // Permissões dos Orçamentos 
-        $viewOrcamentos = $auth->createPermission('viewOrcamentos');
-        $editOrcamentos = $auth->createPermission('editOrcamentos');
+        $viewOrcamento = $auth->createPermission('viewOrcamento');
+        $editOrcamento = $auth->createPermission('editOrcamento');
 
         // Adicionar permissões
-        $auth->add($viewOrcamentos);
-        $auth->add($editOrcamentos);
+        $auth->add($viewOrcamento);
+        $auth->add($editOrcamento);
 
         // Atribuir permissões
         $lider = $auth->getRole("lider");
         
-        $auth->addChild($lider, $viewOrcamentos);
-        $auth->addChild($lider, $editOrcamentos);
+        $auth->addChild($lider, $viewOrcamento);
+        $auth->addChild($lider, $editOrcamento);
     }
 
     /**
