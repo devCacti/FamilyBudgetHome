@@ -22,17 +22,6 @@ class UserController extends Controller
         return array_merge(
             parent::behaviors(),
             [
-                /*
-                'access' => [
-                    'class' => AccessControl::class,
-                    'rules' => [
-                        [
-                            'allow' => true,
-                            'roles' => ['@'],
-                        ],
-                    ],
-                ],
-                */
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
@@ -106,7 +95,7 @@ class UserController extends Controller
         $model = $this->findModel($id);
 
         if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+            return $this->redirect('index');
         }
 
         return $this->render('update', [
@@ -123,7 +112,9 @@ class UserController extends Controller
      */
     public function actionDelete($id)
     {
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+        $model->status = User::STATUS_DELETED;
+        $model->save(false);
 
         return $this->redirect(['index']);
     }

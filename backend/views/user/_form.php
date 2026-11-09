@@ -12,7 +12,12 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
+    <?= $form->field($model, 'username')->textInput() ?>
+    <br/>
+    <?= $form->field($model, 'email')->textInput() ?>
+    <br/>
     <?= $form->field($model, 'status')->textInput() ?>
+    <br/>
 
     <div class="form-group">
         <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>

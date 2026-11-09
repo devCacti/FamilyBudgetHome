@@ -14,7 +14,7 @@ class SearchUser extends User
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['id', 'status', 'created_at', 'updated_at'], 'integer'],
@@ -41,7 +41,7 @@ class SearchUser extends User
      */
     public function search($params, $formName = null)
     {
-        $query = User::find();
+        $query = User::find()->where(["!=", "status", User::STATUS_DELETED]);
 
         // add conditions that should always apply here
 
