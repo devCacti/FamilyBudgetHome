@@ -16,6 +16,16 @@ use yii\widgets\ActiveForm;
     <br/>
     <?= $form->field($model, 'email')->textInput() ?>
     <br/>
+    <div class="form-group">
+        <?= Html::label('Password', 'password', ['class' => 'control-label']) ?>
+        <?= Html::passwordInput('password', null, [
+            'id' => 'password',
+            'class' => 'form-control',
+            'autocomplete' => 'new-password',
+        ]) ?>
+        <?= Html::error($model, 'password_hash', ['class' => 'help-block text-danger']) ?>
+    </div>
+    <br/>
     <?= $form->field($model, 'status')->textInput() ?>
     <br/>
 

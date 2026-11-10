@@ -71,8 +71,20 @@ class UserController extends Controller
         $model = new User();
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+            $password = $this->request->post("password");
+
+            if ($model->load($this->request->post())) {
+                if (empty($password)) {
+                    $model->addError("password_hash", "A password é obrigatoria");
+                } else {
+                    $model->setPassword($password);
+                    $model->generateAuthKey();
+                    $model->generateEmailVerificationToken();
+                    
+                    if ($model->save()) {
+                        return $this->redirect(['view', 'id' => $model->id]);
+                    }
+                }
             }
         } else {
             $model->loadDefaultValues();
@@ -94,8 +106,16 @@ class UserController extends Controller
     {
         $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect('index');
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            $password = $this->request->post('password');
+
+            if (!empty($password)) {
+                $model->setPassword($password);
+            }
+
+            if ($model->save()) {
+                return $this->redirect(['index']);
+            }
         }
 
         return $this->render('update', [
