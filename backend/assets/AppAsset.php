@@ -27,7 +27,8 @@ class AppAsset extends AssetBundle
     ];
     public $depends = [
         YiiAsset::class,
-        BootstrapAsset::class,
+        '\dmstr\web\AdminLteAsset',
+        //BootstrapAsset::class,
         ColorModeAsset::class,
     ];
 }
