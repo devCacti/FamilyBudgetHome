@@ -51,7 +51,12 @@ class m261027_140346_create_bolsas_permissions extends Migration
     public function safeDown()
     {
         $auth = Yii::$app->authManager;
-        $auth->removeAll();
+
+        $auth->remove($auth->getPermission('viewBolsas'));
+        $auth->remove($auth->getPermission('createBolsa'));
+        $auth->remove($auth->getPermission('editBolsas'));
+        $auth->remove($auth->getPermission('deleteBolsas'));
+        $auth->remove($auth->getPermission('assignBolsas'));
     }
 
     /*
