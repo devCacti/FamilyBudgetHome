@@ -83,6 +83,11 @@ class SiteController extends Controller
 
         $model = new LoginForm();
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
+            // Se o user nao for admin, deslogar e dar redirect para fazer login novamente
+            if (!Yii::$app->user->can('admin')) {
+                Yii::$app->user->logout();
+                return $this->redirect(['site/login']);
+            }
             return $this->goBack();
         }
 
