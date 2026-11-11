@@ -36,7 +36,10 @@ class m261027_163815_create_admin_permissions extends Migration
     public function safeDown()
     {
         $auth = Yii::$app->authManager;
-        $auth->removeAll();
+
+        $auth->remove($auth->getPermission('viewContasUtilizadores'));
+        $auth->remove($auth->getPermission('editEstadoContas'));
+        $auth->remove($auth->getPermission('editLiderFamilia'));
     }
 
     /*

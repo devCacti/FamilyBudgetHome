@@ -46,7 +46,11 @@ class m261027_153951_create_rendimentos_permissions extends Migration
     public function safeDown()
     {
         $auth = Yii::$app->authManager;
-        $auth->removeAll();
+
+        $auth->remove($auth->getPermission('viewRendimentos'));
+        $auth->remove($auth->getPermission('createRendimentos'));
+        $auth->remove($auth->getPermission('editRendimentos'));
+        $auth->remove($auth->getPermission('deleteRendimentos'));
     }
 
     /*

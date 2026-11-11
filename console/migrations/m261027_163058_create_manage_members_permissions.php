@@ -32,7 +32,9 @@ class m261027_163058_create_manage_members_permissions extends Migration
     public function safeDown()
     {
         $auth = Yii::$app->authManager;
-        $auth->removeAll();
+
+        $auth->remove($auth->getPermission('removeMembros'));
+        $auth->remove($auth->getPermission('editRolesMembros'));
     }
 
     /*
