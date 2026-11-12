@@ -26,7 +26,16 @@ use yii\widgets\ActiveForm;
         <?= Html::error($model, 'password_hash', ['class' => 'help-block text-danger']) ?>
     </div>
     <br/>
-    <?= $form->field($model, 'status')->textInput() ?>
+    <?php if (!$model->isNewRecord): ?>
+        <?= $form->field($model, 'status')->textInput() ?>
+        <br/>
+    <?php endif; ?>
+    <?= $form->field($model, 'role')->dropDownList([
+            'lider' => 'Líder',
+            'member' => 'Membro',
+            'admin' => 'Admin',
+            'pending' => 'Pendente',
+    ]) ?>
     <br/>
 
     <div class="form-group">

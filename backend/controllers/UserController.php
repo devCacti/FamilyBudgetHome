@@ -4,6 +4,7 @@ namespace backend\controllers;
 
 use common\models\User;
 use backend\models\SearchUser;
+use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -56,8 +57,14 @@ class UserController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+
+        $auth = Yii::$app->authManager;
+        $roles = $auth->getRolesByUser($model->id);
+        $model->role = !empty($roles) ? key($roles) : null;
+
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
         ]);
     }
 
@@ -69,6 +76,8 @@ class UserController extends Controller
     public function actionCreate()
     {
         $model = new User();
+        $model->role = "pending";
+        $auth = Yii::$app->authManager;
 
         if ($this->request->isPost) {
             $password = $this->request->post("password");
@@ -81,7 +90,12 @@ class UserController extends Controller
                     $model->generateAuthKey();
                     $model->generateEmailVerificationToken();
                     
+                    $model->status = USER::STATUS_ACTIVE;
+                    
                     if ($model->save()) {
+                        $role = $auth->getRole($model->role);
+                        $auth->assign($role, $model->id);
+
                         return $this->redirect(['view', 'id' => $model->id]);
                     }
                 }
@@ -105,6 +119,7 @@ class UserController extends Controller
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
+        $auth = Yii::$app->authManager;
 
         if ($this->request->isPost && $model->load($this->request->post())) {
             $password = $this->request->post('password');
@@ -114,9 +129,19 @@ class UserController extends Controller
             }
 
             if ($model->save()) {
+                $auth->revokeAll($model->id);
+                $role = $auth->getRole($model->role);
+
+                if (!empty($model->role) && $role) {
+                    $auth->assign($role, $model->id);
+                }
+
                 return $this->redirect(['index']);
             }
         }
+        
+        $roles = $auth->getRolesByUser($model->id);
+        $model->role = !empty($roles) ? key($roles) : null;
 
         return $this->render('update', [
             'model' => $model,

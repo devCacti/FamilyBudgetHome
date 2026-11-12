@@ -29,18 +29,25 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             ['class' => 'yii\grid\SerialColumn'],
 
-            'id',
+            //'id',
             'username',
             'email:email',
             [
                 "attribute" => "status",
                 "value" => fn($model) => $model->status == 9 ? "Inativo" : "Ativo"
             ],
-            'auth_key',
-            'password_hash',
-            'password_reset_token',
-            //'created_at',
-            //'updated_at',
+            [
+                'label' => 'Role',
+                'value' => function(User $model){
+                    $roles = Yii::$app->authManager->getRolesByUser($model->id);
+                    return $roles ? key($roles) : '-';
+                }
+            ],
+            //'auth_key',
+            //'password_hash',
+            //'password_reset_token',
+            'created_at',
+            'updated_at',
             //'verification_token',
             [
                 'class' => ActionColumn::className(),
