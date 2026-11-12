@@ -26,6 +26,7 @@ use yii\widgets\ActiveForm;
         <?= Html::error($model, 'password_hash', ['class' => 'help-block text-danger']) ?>
     </div>
     <br/>
+<<<<<<< HEAD
     <?php if (!$model->isNewRecord): ?>
         <?= $form->field($model, 'status')->textInput() ?>
         <br/>
@@ -38,6 +39,9 @@ use yii\widgets\ActiveForm;
     ], [
         'options' => ['pending' => ['selected' => true]],
     ]) ?>
+=======
+    <?= $form->field($model, 'status')->textInput() ?>
+>>>>>>> origin/dev
     <br/>
 
     <div class="form-group">

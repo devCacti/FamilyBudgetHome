@@ -31,7 +31,10 @@ $this->params['breadcrumbs'][] = $this->title;
         'attributes' => [
             'id',
             'username',
+<<<<<<< HEAD
             'role',
+=======
+>>>>>>> origin/dev
             'auth_key',
             'password_hash',
             'password_reset_token',

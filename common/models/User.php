@@ -57,9 +57,12 @@ class User extends ActiveRecord implements IdentityInterface
         return [
             ['status', 'default', 'value' => self::STATUS_INACTIVE],
             ['status', 'in', 'range' => [self::STATUS_ACTIVE, self::STATUS_INACTIVE, self::STATUS_DELETED]],
+<<<<<<< HEAD
             ['role', 'in', 'range' => ['lider', 'member', 'admin', 'pending']],
             ['role', 'required', 'on' => ['update', 'create']],
 
+=======
+>>>>>>> origin/dev
             [['username', 'email'], 'required'],
         ];
     }

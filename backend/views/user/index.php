@@ -29,13 +29,18 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             ['class' => 'yii\grid\SerialColumn'],
 
+<<<<<<< HEAD
             //'id',
+=======
+            'id',
+>>>>>>> origin/dev
             'username',
             'email:email',
             [
                 "attribute" => "status",
                 "value" => fn($model) => $model->status == 9 ? "Inativo" : "Ativo"
             ],
+<<<<<<< HEAD
             [
                 'label' => 'Role',
                 'value' => function(User $model){
@@ -48,6 +53,13 @@ $this->params['breadcrumbs'][] = $this->title;
             //'password_reset_token',
             'created_at',
             'updated_at',
+=======
+            'auth_key',
+            'password_hash',
+            'password_reset_token',
+            //'created_at',
+            //'updated_at',
+>>>>>>> origin/dev
             //'verification_token',
             [
                 'class' => ActionColumn::className(),

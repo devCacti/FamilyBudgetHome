@@ -46,7 +46,11 @@ class m261027_151026_create_despesas_permissions extends Migration
     public function safeDown()
     {
         $auth = Yii::$app->authManager;
-        $auth->removeAll();
+
+        $auth->remove($auth->getPermission('viewDespesas'));
+        $auth->remove($auth->getPermission('createDespesas'));
+        $auth->remove($auth->getPermission('editDespesas'));
+        $auth->remove($auth->getPermission('deleteDespesas'));
     }
 
     /*

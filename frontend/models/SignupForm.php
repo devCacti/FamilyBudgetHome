@@ -54,16 +54,41 @@ class SignupForm extends Model
             return null;
         }
 
-        $user = new User();
+        $transaction = Yii::$app->db->beginTransaction();
 
-        $user->username = $this->username;
-        $user->email = $this->email;
+        try {
 
-        $user->setPassword($this->password);
-        $user->generateAuthKey();
-        $user->generateEmailVerificationToken();
+            $user = new User();
+            
+            $user->username = $this->username;
+            $user->email = $this->email;
+            // Guardar o user com status = STATUS_ACTIVE para permitir login imediato após o registro
+            $user->status = User::STATUS_ACTIVE;
+            
+            $user->setPassword($this->password);
+            $user->generateAuthKey();
+            $user->generateEmailVerificationToken();
+            
+            if (!$user->save()) {
+                $transaction->rollBack();
+                return null;
+            }
+            
+            // Atribuir role padrão (pendente) ao utilizador recém-criado
+            $auth = Yii::$app->authManager;
+            $defaultRole = $auth->getRole('pending');
+            if ($defaultRole) {
+                $auth->assign($defaultRole, $user->getId());
+            }
 
-        return $user->save() && $this->sendEmail($mailer, $user, $supportEmail, $appName);
+            $transaction->commit();
+        }
+        catch (\Throwable $e) {
+            $transaction->rollBack();
+            throw $e;
+        }
+
+        return $this->sendEmail($mailer, $user, $supportEmail, $appName);
     }
 
     /**

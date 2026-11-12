@@ -33,7 +33,9 @@ class m261027_162224_create_orcamentos_permissions extends Migration
     public function safeDown()
     {
         $auth = Yii::$app->authManager;
-        $auth->removeAll();
+
+        $auth->remove($auth->getPermission('viewOrcamento'));
+        $auth->remove($auth->getPermission('editOrcamento'));
     }
 
     /*

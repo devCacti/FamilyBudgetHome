@@ -4,7 +4,10 @@ namespace backend\controllers;
 
 use common\models\User;
 use backend\models\SearchUser;
+<<<<<<< HEAD
 use Yii;
+=======
+>>>>>>> origin/dev
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -57,6 +60,7 @@ class UserController extends Controller
      */
     public function actionView($id)
     {
+<<<<<<< HEAD
         $model = $this->findModel($id);
 
         $auth = Yii::$app->authManager;
@@ -65,6 +69,10 @@ class UserController extends Controller
 
         return $this->render('view', [
             'model' => $model,
+=======
+        return $this->render('view', [
+            'model' => $this->findModel($id),
+>>>>>>> origin/dev
         ]);
     }
 
@@ -76,7 +84,10 @@ class UserController extends Controller
     public function actionCreate()
     {
         $model = new User();
+<<<<<<< HEAD
         $auth = Yii::$app->authManager;
+=======
+>>>>>>> origin/dev
 
         if ($this->request->isPost) {
             $password = $this->request->post("password");
@@ -90,7 +101,10 @@ class UserController extends Controller
                     $model->generateEmailVerificationToken();
                     
                     if ($model->save()) {
+<<<<<<< HEAD
                         $auth->assign($auth->getRole($model->role), $model->id);
+=======
+>>>>>>> origin/dev
                         return $this->redirect(['view', 'id' => $model->id]);
                     }
                 }
@@ -114,7 +128,10 @@ class UserController extends Controller
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
+<<<<<<< HEAD
         $auth = Yii::$app->authManager;
+=======
+>>>>>>> origin/dev
 
         if ($this->request->isPost && $model->load($this->request->post())) {
             $password = $this->request->post('password');
@@ -124,7 +141,10 @@ class UserController extends Controller
             }
 
             if ($model->save()) {
+<<<<<<< HEAD
                 $auth->assign($auth->getRole($model->role), $model->id);
+=======
+>>>>>>> origin/dev
                 return $this->redirect(['index']);
             }
         }
