@@ -4,6 +4,7 @@ namespace backend\controllers;
 
 use common\models\User;
 use backend\models\SearchUser;
+use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -56,8 +57,14 @@ class UserController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+
+        $auth = Yii::$app->authManager;
+        $roles = $auth->getRolesByUser($model->id);
+        $model->role = !empty($roles) ? key($roles) : null;
+
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
         ]);
     }
 
@@ -69,6 +76,7 @@ class UserController extends Controller
     public function actionCreate()
     {
         $model = new User();
+        $auth = Yii::$app->authManager;
 
         if ($this->request->isPost) {
             $password = $this->request->post("password");
@@ -82,6 +90,7 @@ class UserController extends Controller
                     $model->generateEmailVerificationToken();
                     
                     if ($model->save()) {
+                        $auth->assign($auth->getRole($model->role), $model->id);
                         return $this->redirect(['view', 'id' => $model->id]);
                     }
                 }
@@ -105,6 +114,7 @@ class UserController extends Controller
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
+        $auth = Yii::$app->authManager;
 
         if ($this->request->isPost && $model->load($this->request->post())) {
             $password = $this->request->post('password');
@@ -114,6 +124,7 @@ class UserController extends Controller
             }
 
             if ($model->save()) {
+                $auth->assign($auth->getRole($model->role), $model->id);
                 return $this->redirect(['index']);
             }
         }
