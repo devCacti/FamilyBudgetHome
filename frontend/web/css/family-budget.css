@@ -39,7 +39,7 @@ body.fbh-theme--light button {
 body.fbh-theme--light .fbh-app {
   min-height: 100vh;
 }
-body.fbh-theme--light .fbh-app > .navbar,
+body.fbh-theme--light .fbh-app > .navbar:not(.fbh-sidebar),
 body.fbh-theme--light .fbh-app .navbar.navbar-default,
 body.fbh-theme--light .fbh-app .navbar.navbar-inverse {
   display: none !important;
@@ -1065,7 +1065,7 @@ body.fbh-theme--dark button {
 body.fbh-theme--dark .fbh-app {
   min-height: 100vh;
 }
-body.fbh-theme--dark .fbh-app > .navbar,
+body.fbh-theme--dark .fbh-app > .navbar:not(.fbh-sidebar),
 body.fbh-theme--dark .fbh-app .navbar.navbar-default,
 body.fbh-theme--dark .fbh-app .navbar.navbar-inverse {
   display: none !important;
@@ -3533,4 +3533,281 @@ body.fbh-theme--dark .fbh-guest-footer i {
     transition-duration: .01ms !important;
   }
 }
+
+/* ==========================================================================
+   Yii2 NavBar as Sidebar Integration
+   ========================================================================== */
+
+/* 1. Ensure navbar is visible when used as sidebar */
+body.fbh-theme--light .navbar.fbh-sidebar,
+body.fbh-theme--dark .navbar.fbh-sidebar,
+body.fbh-theme--light #header.fbh-sidebar,
+body.fbh-theme--dark #header.fbh-sidebar {
+  display: flex !important;
+}
+
+/* 2. Shape and pin the navbar to the left */
+body.fbh-theme--dark .navbar.fbh-sidebar,
+body.fbh-theme--dark #header.fbh-sidebar,
+body.fbh-theme--dark .fbh-sidebar {
+  position: fixed !important;
+  z-index: 1030 !important;
+  inset: 0 auto 0 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  right: auto !important;
+  display: flex !important;
+  width: var(--fbh-sidebar-width) !important;
+  min-width: var(--fbh-sidebar-width) !important;
+  max-width: var(--fbh-sidebar-width) !important;
+  height: 100vh !important;
+  min-height: 100vh !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  padding: 27px 17px 18px !important;
+  margin: 0 !important;
+  border-right: 1px solid var(--fbh-line) !important;
+  border-radius: 0 !important;
+  background: #141f27 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+body.fbh-theme--light .navbar.fbh-sidebar,
+body.fbh-theme--light #header.fbh-sidebar,
+body.fbh-theme--light .fbh-sidebar {
+  position: fixed !important;
+  z-index: 1030 !important;
+  inset: 0 auto 0 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  right: auto !important;
+  display: flex !important;
+  width: var(--fbh-sidebar-width) !important;
+  min-width: var(--fbh-sidebar-width) !important;
+  max-width: var(--fbh-sidebar-width) !important;
+  height: 100vh !important;
+  min-height: 100vh !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  padding: 27px 17px 18px !important;
+  margin: 0 !important;
+  border-right: 1px solid #eef0ec !important;
+  border-radius: 0 !important;
+  background: var(--fbh-surface) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* 3. Normalize inner container */
+body.fbh-theme--dark .fbh-sidebar > .container,
+body.fbh-theme--dark .fbh-sidebar > .container-fluid,
+body.fbh-theme--light .fbh-sidebar > .container,
+body.fbh-theme--light .fbh-sidebar > .container-fluid {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 18px !important;
+}
+
+/* 4. Brand styling */
+body.fbh-theme--dark .fbh-sidebar .navbar-brand,
+body.fbh-theme--light .fbh-sidebar .navbar-brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  color: inherit !important;
+  text-decoration: none !important;
+  white-space: normal !important;
+}
+
+/* 5. Hide mobile hamburger toggle */
+body.fbh-theme--dark .fbh-sidebar .navbar-toggler,
+body.fbh-theme--light .fbh-sidebar .navbar-toggler {
+  display: none !important;
+}
+
+/* 6. Collapse content stays open and vertical */
+body.fbh-theme--dark .fbh-sidebar .navbar-collapse,
+body.fbh-theme--light .fbh-sidebar .navbar-collapse {
+  display: flex !important;
+  flex-basis: auto !important;
+  flex-grow: 1 !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  justify-content: space-between !important;
+}
+
+/* 7. Nav list behaves as vertical list */
+body.fbh-theme--dark .fbh-sidebar .navbar-nav,
+body.fbh-theme--dark .fbh-sidebar .ftb-nav,
+body.fbh-theme--dark .fbh-sidebar .fbh-nav,
+body.fbh-theme--light .fbh-sidebar .navbar-nav,
+body.fbh-theme--light .fbh-sidebar .ftb-nav,
+body.fbh-theme--light .fbh-sidebar .fbh-nav {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+/* 8. Nav items and links */
+body.fbh-theme--dark .fbh-sidebar .nav-item,
+body.fbh-theme--light .fbh-sidebar .nav-item {
+  width: 100% !important;
+}
+
+body.fbh-theme--dark .fbh-sidebar .nav-link,
+body.fbh-theme--dark .fbh-sidebar a.nav-link,
+body.fbh-theme--dark .fbh-sidebar .fbh-nav-link {
+  position: relative;
+  display: flex !important;
+  min-height: 43px !important;
+  align-items: center !important;
+  gap: 13px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  color: #99a6a7 !important;
+  font-size: 11px !important;
+  font-weight: 550 !important;
+  text-decoration: none !important;
+  background: transparent !important;
+  transition: background .18s ease, color .18s ease;
+}
+
+body.fbh-theme--dark .fbh-sidebar .nav-link:hover,
+body.fbh-theme--dark .fbh-sidebar .nav-link:focus,
+body.fbh-theme--dark .fbh-sidebar .fbh-nav-link:hover {
+  background: #1c2a32 !important;
+  color: #f1f5f3 !important;
+}
+
+body.fbh-theme--dark .fbh-sidebar .nav-link.active,
+body.fbh-theme--dark .fbh-sidebar .nav-item.active > .nav-link,
+body.fbh-theme--dark .fbh-sidebar .fbh-nav-link.is-active {
+  background: #26352e !important;
+  color: #cee0b6 !important;
+  font-weight: 600 !important;
+}
+
+body.fbh-theme--dark .fbh-sidebar .nav-link.active::before,
+body.fbh-theme--dark .fbh-sidebar .fbh-nav-link.is-active::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 2px;
+  border-radius: 3px;
+  background: #bdcf96;
+  content: "";
+}
+
+body.fbh-theme--dark .fbh-sidebar .nav-link.active i,
+body.fbh-theme--dark .fbh-sidebar .fbh-nav-link.is-active i {
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--fbh-green);
+}
+
+body.fbh-theme--dark .fbh-sidebar .nav-link.active .fbh-icon,
+body.fbh-theme--dark .fbh-sidebar .fbh-nav-link.is-active .fbh-icon {
+  color: #c8d9ad;
+}
+
+body.fbh-theme--light .fbh-sidebar .nav-link,
+body.fbh-theme--light .fbh-sidebar a.nav-link,
+body.fbh-theme--light .fbh-sidebar .fbh-nav-link {
+  position: relative;
+  display: flex !important;
+  min-height: 43px !important;
+  align-items: center !important;
+  gap: 13px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  color: #717d76 !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  text-decoration: none !important;
+  background: transparent !important;
+  transition: background .18s ease, color .18s ease;
+}
+
+body.fbh-theme--light .fbh-sidebar .nav-link:hover,
+body.fbh-theme--light .fbh-sidebar .nav-link:focus,
+body.fbh-theme--light .fbh-sidebar .fbh-nav-link:hover {
+  background: #f6f8f5 !important;
+  color: var(--fbh-text) !important;
+}
+
+body.fbh-theme--light .fbh-sidebar .nav-link.active,
+body.fbh-theme--light .fbh-sidebar .nav-item.active > .nav-link,
+body.fbh-theme--light .fbh-sidebar .fbh-nav-link.is-active {
+  background: #eaf4ed !important;
+  color: var(--fbh-green-dark) !important;
+  font-weight: 700 !important;
+}
+
+body.fbh-theme--light .fbh-sidebar .nav-link.active::before,
+body.fbh-theme--light .fbh-sidebar .fbh-nav-link.is-active::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 2px;
+  border-radius: 3px;
+  background: var(--fbh-green-dark);
+  content: "";
+}
+
+/* Theme toggle inside sidebar */
+body.fbh-theme--dark .fbh-sidebar #theme-toggle,
+body.fbh-theme--light .fbh-sidebar #theme-toggle {
+  margin-top: auto;
+  align-self: flex-start;
+  color: inherit !important;
+  opacity: 0.8;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+}
+
+/* 9. Push main content and footer when sidebar is active */
+body.fbh-theme--dark #main,
+body.fbh-theme--light #main,
+body.fbh-theme--dark .fbh-main,
+body.fbh-theme--light .fbh-main {
+  min-height: 100vh;
+  margin-left: var(--fbh-sidebar-width) !important;
+}
+
+body.fbh-theme--dark #main > .container,
+body.fbh-theme--light #main > .container {
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+body.fbh-theme--dark #footer,
+body.fbh-theme--light #footer {
+  margin-left: var(--fbh-sidebar-width) !important;
+}
+
 

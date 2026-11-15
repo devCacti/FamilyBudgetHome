@@ -23,18 +23,19 @@ $this->render('_head');
 
 <?= $this->render('_header') ?>
 
-<main id="main" class="flex-grow-1" role="main">
-    <div class="container">
+<main id="main" class="fbh-main" role="main">
+    <?= $this->render('_topbar') ?>
+    <div class="fbh-content">
+
         <?php if (!empty($this->params['breadcrumbs'])): ?>
             <?= Breadcrumbs::widget(['links' => $this->params['breadcrumbs']]) ?>
         <?php endif ?>
         <?= Alert::widget() ?>
+
         <?= $content ?>
+        <?= $this->render('_footer') ?>
     </div>
 </main>
-
-<?= $this->render('_footer') ?>
-
 <?php $this->endBody() ?>
 </body>
 </html>
