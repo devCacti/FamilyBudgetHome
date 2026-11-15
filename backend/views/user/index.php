@@ -34,7 +34,16 @@ $this->params['breadcrumbs'][] = $this->title;
             'email:email',
             [
                 "attribute" => "status",
-                "value" => fn($model) => $model->status == 9 ? "Inativo" : "Ativo"
+                "value" => function ($model) {
+                    if ($model->status == User::STATUS_ACTIVE) return 'Ativo';
+                    if ($model->status == User::STATUS_INACTIVE) return 'Inativo';
+                    return 'Deletado';
+                },
+                'filter' => [
+                    User::STATUS_ACTIVE => 'Ativo',
+                    User::STATUS_INACTIVE => 'Inativo',
+                    User::STATUS_DELETED => 'Deletado',
+                ],
             ],
             [
                 'label' => 'Role',

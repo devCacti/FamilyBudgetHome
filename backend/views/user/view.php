@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\widgets\DetailView;
+use common\models\User;
 
 /** @var yii\web\View $this */
 /** @var common\models\User $model */
@@ -38,7 +39,11 @@ $this->params['breadcrumbs'][] = $this->title;
             'email:email',
             [
                 "attribute" => "status",
-                "value" => fn($model) => $model->status == 9 ? "Inativo" : "Ativo"
+                "value" => function ($model) {
+                    if ($model->status == User::STATUS_ACTIVE) return 'Ativo';
+                    if ($model->status == User::STATUS_INACTIVE) return 'Inativo';
+                    return 'Deletado';
+                },
             ],
             'created_at',
             'updated_at',
