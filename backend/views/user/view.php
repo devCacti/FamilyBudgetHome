@@ -32,14 +32,17 @@ $this->params['breadcrumbs'][] = $this->title;
             'id',
             'username',
             'role',
-            'auth_key',
-            'password_hash',
-            'password_reset_token',
+            //'auth_key',
+            //'password_hash',
+            //'password_reset_token',
             'email:email',
-            'status',
+            [
+                "attribute" => "status",
+                "value" => fn($model) => $model->status == 9 ? "Inativo" : "Ativo"
+            ],
             'created_at',
             'updated_at',
-            'verification_token',
+            //'verification_token',
         ],
     ]) ?>
 
