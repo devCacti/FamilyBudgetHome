@@ -9,34 +9,77 @@ use yii\bootstrap5\NavBar;
 use yii\helpers\Html;
 
 $items = [
+    // Secções do Template:
+    [
+        'id' => 'familia',
+        'label' => '<span class="fbh-icon" aria-hidden="true">⌂</span><span>Família</span><i></i>',
+        'url' => '#familia',
+        'linkOptions' => ['class' => 'fbh-nav-link is-active'],
+    ],
+    [
+        'id' => 'orcamento',
+        'label' => '<span class="fbh-icon" aria-hidden="true">▤</span><span>Orçamento</span>',
+        'url' => '#orcamento',
+        'linkOptions' => ['class' => 'fbh-nav-link'],
+    ],
+    [
+        'id' => 'rendimentos',
+        'label' => '<span class="fbh-icon" aria-hidden="true">↗</span><span>Rendimentos</span>',
+        'url' => '#rendimentos',
+        'linkOptions' => ['class' => 'fbh-nav-link'],
+    ],
+    [
+        'id' => 'bolsas',
+        'label' => '<span class="fbh-icon" aria-hidden="true">◉</span><span>Bolsas</span>',
+        'url' => '#bolsas',
+        'linkOptions' => ['class' => 'fbh-nav-link'],
+    ],
+    [
+        'id' => 'despesas',
+        'label' => '<span class="fbh-icon" aria-hidden="true">↙</span><span>Despesas</span>',
+        'url' => '#despesas',
+        'linkOptions' => ['class' => 'fbh-nav-link'],
+    ],
+    [
+        'id' => 'membros',
+        'label' => '<span class="fbh-icon" aria-hidden="true">♧</span><span>Membros</span>',
+        'url' => '#membros',
+        'linkOptions' => ['class' => 'fbh-nav-link'],
+    ],
+    // Links originais do Yii2:
     [
         'label' => 'Home',
         'url' => ['/site/index'],
+        'linkOptions' => ['class' => 'fbh-nav-link'],
     ],
     [
         'label' => 'About',
         'url' => ['/site/about'],
+        'linkOptions' => ['class' => 'fbh-nav-link'],
     ],
     [
         'label' => 'Contact',
         'url' => ['/site/contact'],
+        'linkOptions' => ['class' => 'fbh-nav-link'],
     ],
     [
         'label' => 'Signup',
         'url' => ['/site/signup'],
         'visible' => Yii::$app->user->isGuest,
+        'linkOptions' => ['class' => 'fbh-nav-link'],
     ],
     [
         'label' => 'Login',
         'url' => ['/site/login'],
         'visible' => Yii::$app->user->isGuest,
+        'linkOptions' => ['class' => 'fbh-nav-link'],
     ],
     [
         'label' => 'Logout (' . Html::encode(Yii::$app->user->identity?->username) . ')',
         'url' => ['/site/logout'],
         'linkOptions' => [
             'data-method' => 'post',
-            'class' => 'logout',
+            'class' => 'fbh-nav-link',
         ],
         'visible' => !Yii::$app->user->isGuest,
     ],
@@ -46,18 +89,36 @@ $items = [
 <header id="header">
     <?php NavBar::begin(
         [
-            'brandLabel' => Yii::$app->name,
+            'brandOptions' => ['class' => 'fbh-brand', 'aria-label' => 'Family Budget Home, início'],
+            'brandLabel' => '<span class="fbh-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/><path d="M8 10h.01M16 10h.01"/></svg></span><span class="fbh-brand-copy"><strong>FAMILY<span>/</span>HOME</strong><small>FINANÇAS EM FAMÍLIA</small></span>',
             'brandUrl' => Yii::$app->homeUrl,
-            'options' => ['class' => 'navbar-expand-md navbar-dark bg-dark fixed-top']
+            'options' => ['class' => 'fbh-sidebar', 'tag' => 'aside'],
+            'collapseOptions' => false,
+            'renderInnerContainer' => false,
         ],
     ) ?>
+
+    <div class="fbh-sidebar-label">ESPAÇO FAMILIAR</div>
+
     <?= Nav::widget(
         [
-            'options' => ['class' => 'navbar-nav me-auto'],
+            'options' => ['class' => 'fbh-nav'],
             'encodeLabels' => false,
             'items' => $items,
         ],
     ) ?>
+
+    <div class="fbh-sidebar-bottom">
+        <div class="fbh-sidebar-rule"></div>
+        <div class="fbh-family-label">FAMÍLIA ATIVA</div>
+        <div class="fbh-family-mini">
+            <span class="fbh-family-stack"><i>SF</i><i>MF</i><i>LF</i></span>
+            <span><strong>Família Ferreira</strong><small>4 membros</small></span>
+            <span class="fbh-chevron">⌄</span>
+        </div>
+        <div class="fbh-sidebar-note"><span>●</span> Tudo sincronizado</div>
+    </div>
+
     <?= Html::button(
         '&#127769;',
         [
