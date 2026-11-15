@@ -4,6 +4,7 @@ namespace backend\controllers;
 
 use common\models\User;
 use backend\models\SearchUser;
+use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -56,8 +57,15 @@ class UserController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+
+        // Adicionar o valor do role ao model
+        $auth = Yii::$app->authManager;
+        $roles = $auth->getRolesByUser($model->id);
+        $model->role = !empty($roles) ? key($roles) : null;
+
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
         ]);
     }
 
@@ -69,19 +77,32 @@ class UserController extends Controller
     public function actionCreate()
     {
         $model = new User();
+        $model->role = "pending";
+        $auth = Yii::$app->authManager;
 
         if ($this->request->isPost) {
+            // Pegamos a password separadamente porque não existe um campo 'password' apenas 'password_hash
             $password = $this->request->post("password");
 
             if ($model->load($this->request->post())) {
+                // Verificamos se ela esta vazia
                 if (empty($password)) {
+                    // Se for fazia cria um erro para mostrar na View
                     $model->addError("password_hash", "A password é obrigatoria");
                 } else {
+                    // Criação da password_hash, auth_key e verification_token
                     $model->setPassword($password);
                     $model->generateAuthKey();
                     $model->generateEmailVerificationToken();
                     
+                    // O utilizador criado fica Ativo por padrão
+                    $model->status = USER::STATUS_ACTIVE;
+                    
                     if ($model->save()) {
+                        // Precisamos pegar o role porque o $auth->assign precisa de um Objeto do tipo Role
+                        $role = $auth->getRole($model->role);
+                        $auth->assign($role, $model->id);
+
                         return $this->redirect(['view', 'id' => $model->id]);
                     }
                 }
@@ -105,18 +126,36 @@ class UserController extends Controller
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
+        $auth = Yii::$app->authManager;
 
         if ($this->request->isPost && $model->load($this->request->post())) {
             $password = $this->request->post('password');
 
             if (!empty($password)) {
+                // Criação da password_hash, auth_key e verification_token
                 $model->setPassword($password);
+                $model->generateAuthKey();
+                $model->generateEmailVerificationToken();
             }
 
             if ($model->save()) {
+                // Se o role não for alterado mantêm a mesma
+                // Foi usado revokeAll para evitar duplicações um utilizador membro virar admin ficaria com Admin e Member, 
+                // não apenas com Admin.
+                // Evitar erros por conta de tentar inserir a mesma role 
+                $auth->revokeAll($model->id);
+                $role = $auth->getRole($model->role);
+
+                if (!empty($model->role) && $role) {
+                    $auth->assign($role, $model->id);
+                }
+
                 return $this->redirect(['index']);
             }
         }
+        
+        $roles = $auth->getRolesByUser($model->id);
+        $model->role = !empty($roles) ? key($roles) : null;
 
         return $this->render('update', [
             'model' => $model,

@@ -29,18 +29,34 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             ['class' => 'yii\grid\SerialColumn'],
 
-            'id',
+            //'id',
             'username',
             'email:email',
             [
                 "attribute" => "status",
-                "value" => fn($model) => $model->status == 9 ? "Inativo" : "Ativo"
+                "value" => function ($model) {
+                    if ($model->status == User::STATUS_ACTIVE) return 'Ativo';
+                    if ($model->status == User::STATUS_INACTIVE) return 'Inativo';
+                    return 'Deletado';
+                },
+                'filter' => [
+                    User::STATUS_ACTIVE => 'Ativo',
+                    User::STATUS_INACTIVE => 'Inativo',
+                    User::STATUS_DELETED => 'Deletado',
+                ],
             ],
-            'auth_key',
-            'password_hash',
-            'password_reset_token',
-            //'created_at',
-            //'updated_at',
+            [
+                'label' => 'Role',
+                'value' => function(User $model){
+                    $roles = Yii::$app->authManager->getRolesByUser($model->id);
+                    return $roles ? key($roles) : '-';
+                }
+            ],
+            //'auth_key',
+            //'password_hash',
+            //'password_reset_token',
+            'created_at',
+            'updated_at',
             //'verification_token',
             [
                 'class' => ActionColumn::className(),

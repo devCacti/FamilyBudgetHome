@@ -41,7 +41,7 @@ class SearchUser extends User
      */
     public function search($params, $formName = null)
     {
-        $query = User::find()->where(["!=", "status", User::STATUS_DELETED]);
+        $query = User::find();
 
         // add conditions that should always apply here
 
@@ -60,7 +60,7 @@ class SearchUser extends User
         // grid filtering conditions
         $query->andFilterWhere([
             'id' => $this->id,
-            'status' => $this->status,
+            //'status' => $this->status,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ]);

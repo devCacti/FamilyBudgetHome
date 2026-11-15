@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\widgets\DetailView;
+use common\models\User;
 
 /** @var yii\web\View $this */
 /** @var common\models\User $model */
@@ -31,14 +32,22 @@ $this->params['breadcrumbs'][] = $this->title;
         'attributes' => [
             'id',
             'username',
-            'auth_key',
-            'password_hash',
-            'password_reset_token',
+            'role',
+            //'auth_key',
+            //'password_hash',
+            //'password_reset_token',
             'email:email',
-            'status',
+            [
+                "attribute" => "status",
+                "value" => function ($model) {
+                    if ($model->status == User::STATUS_ACTIVE) return 'Ativo';
+                    if ($model->status == User::STATUS_INACTIVE) return 'Inativo';
+                    return 'Deletado';
+                },
+            ],
             'created_at',
             'updated_at',
-            'verification_token',
+            //'verification_token',
         ],
     ]) ?>
 

@@ -26,7 +26,25 @@ use yii\widgets\ActiveForm;
         <?= Html::error($model, 'password_hash', ['class' => 'help-block text-danger']) ?>
     </div>
     <br/>
-    <?= $form->field($model, 'status')->textInput() ?>
+    <?php if (!$model->isNewRecord): ?>
+        <?= $form->field($model, 'status')->dropDownList([
+            10 => "Ativo",
+            9 => "Inativo",
+            0 => "Deletado"
+        ]) ?>
+        <br/>
+    <?php endif; ?>
+
+    <!-- 
+        Se o utilizador já tiver uma role ela vai ser selecionada automaticamente
+        caso contrário a default é pending
+    -->
+    <?= $form->field($model, 'role')->dropDownList([
+            'lider' => 'Líder',
+            'member' => 'Membro',
+            'admin' => 'Admin',
+            'pending' => 'Pendente',
+    ]) ?>
     <br/>
 
     <div class="form-group">
