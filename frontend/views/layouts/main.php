@@ -13,12 +13,12 @@ $this->render('_head');
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
-<html lang="<?= Yii::$app->language ?>" class="h-100" data-bs-theme="light">
+<html lang="<?= Yii::$app->language ?>" class="h-100" data-bs-theme="dark">
 <head>
     <?php $this->head() ?>
     <title><?= Html::encode($this->title) ?></title>
 </head>
-<body class="h-100 <?= Html::encode($this->params['bodyClass'] ?? '') ?>">
+<body class="h-100 <?= Html::encode($this->params['bodyClass'] ?? 'fbh-theme--dark') ?>">
 <?php $this->beginBody() ?>
 
 <?= $this->render('_header') ?>
