@@ -1,35 +1,44 @@
 <?php
 
-declare(strict_types=1);
-
-/** @var yii\web\View $this */
-/** @var string $name */
-/** @var string $message */
-/** @var Exception $exception */
-
 use yii\helpers\Html;
-use yii\web\HttpException;
+
+/* @var $this yii\web\View */
+/* @var $name string */
+/* @var $message string */
+/* @var $exception Exception */
 
 $this->title = $name;
-$statusCode = $exception instanceof HttpException ? $exception->statusCode : 500;
 ?>
-<div class="site-error d-flex align-items-center justify-content-center text-center">
-    <div class="site-error-content mx-auto">
-        <h1 class="display-1 fw-bold text-body-secondary mb-0"><?= Html::encode((string) $statusCode) ?></h1>
+<section class="content">
 
-        <h2 class="display-6 fw-semibold mb-3"><?= Html::encode($message) ?></h2>
+    <div class="error-page">
+        <h2 class="headline text-info"><i class="fa fa-warning text-yellow"></i></h2>
 
-        <p class="text-body-secondary mb-4">
-            The above error occurred while the Web server was processing your request.
-            Please contact us if you think this is a server error. Thank you.
-        </p>
+        <div class="error-content">
+            <h3><?= $name ?></h3>
 
-        <?= Html::a(
-            'Go to Homepage',
-            Yii::$app->homeUrl,
-            [
-                'class' => 'btn btn-outline-primary btn-lg',
-            ],
-        ) ?>
+            <p>
+                <?= nl2br(Html::encode($message)) ?>
+            </p>
+
+            <p>
+                The above error occurred while the Web server was processing your request.
+                Please contact us if you think this is a server error. Thank you.
+                Meanwhile, you may <a href='<?= Yii::$app->homeUrl ?>'>return to dashboard</a> or try using the search
+                form.
+            </p>
+
+            <form class='search-form'>
+                <div class='input-group'>
+                    <input type="text" name="search" class='form-control' placeholder="Search"/>
+
+                    <div class="input-group-btn">
+                        <button type="submit" name="submit" class="btn btn-primary"><i class="fa fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
+
+</section>

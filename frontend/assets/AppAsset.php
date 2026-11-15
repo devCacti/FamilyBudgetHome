@@ -24,6 +24,7 @@ class AppAsset extends AssetBundle
     public $baseUrl = '@web';
     public $css = [
         'css/site.css',
+        'css/family-budget.css',
     ];
     public $depends = [
         YiiAsset::class,
