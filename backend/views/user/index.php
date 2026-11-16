@@ -46,11 +46,19 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ],
             [
+                'attribute' => 'role',
                 'label' => 'Role',
+                'enableSorting' => false,
                 'value' => function(User $model){
                     $roles = Yii::$app->authManager->getRolesByUser($model->id);
                     return $roles ? key($roles) : '-';
-                }
+                },
+                'filter' => [
+                    'admin' => 'Admin',
+                    'lider' => 'Lider',
+                    'member' => 'Membro',
+                    'pending' => 'Pendente',
+                ],
             ],
             //'auth_key',
             //'password_hash',
