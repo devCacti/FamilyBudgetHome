@@ -20,6 +20,9 @@ return [
     'components' => [
         'request' => [
             'csrfParam' => '_csrf-backend',
+            'parsers' => [
+                'application/json' => 'yii\web\JsonParser',
+            ],
         ],
         'user' => [
             'identityClass' => \common\models\User::class,
@@ -46,9 +49,13 @@ return [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+                // Regras para os endpoints da API
+                'POST api/auth/signup' => 'api/auth/signup',
+                'POST api/auth/login' => 'api/auth/login',
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => 'api/bolsa'
+                    'controller' => ['api/familia', 'api/auth'],
+                    'pluralize' => false, // Para evitar que se meta um "s" no final do controller, fica no singular cada controller
                 ],
             ],
         ],
@@ -56,6 +63,7 @@ return [
     'params' => $params,
     'as access' => [
         'class' => \yii\filters\AccessControl::class,
+        'except' => ['api/*'],
         'rules' => [
             [
                 'controllers' => ['site'],
