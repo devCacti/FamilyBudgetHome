@@ -12,6 +12,14 @@ use yii\grid\GridView;
 
 $this->title = 'Users';
 $this->params['breadcrumbs'][] = $this->title;
+
+$roleNames = [
+    'admin' => 'Admin',
+    'lider' => 'Lider',
+    'member' => 'Membro',
+    'pending' => 'Pendente',
+];
+
 ?>
 <div class="user-index">
 
@@ -49,16 +57,11 @@ $this->params['breadcrumbs'][] = $this->title;
                 'attribute' => 'role',
                 'label' => 'Role',
                 'enableSorting' => false,
-                'value' => function(User $model){
+                'value' => function(User $model) use ($roleNames) { // Usar $roleNames para a função poder aceder às traduções das roles
                     $roles = Yii::$app->authManager->getRolesByUser($model->id);
-                    return $roles ? key($roles) : '-';
+                    return $roles ? ($roleNames[key($roles)] ?? '-') : '-';
                 },
-                'filter' => [
-                    'admin' => 'Admin',
-                    'lider' => 'Lider',
-                    'member' => 'Membro',
-                    'pending' => 'Pendente',
-                ],
+                'filter' => $roleNames, // Traduzir cada role para o português através do filter
             ],
             //'auth_key',
             //'password_hash',

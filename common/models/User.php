@@ -75,9 +75,13 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
-    public static function findIdentityByAccessToken($token, $type = null): never
+    public static function findIdentityByAccessToken($token, $type = null)
     {
-        throw new NotSupportedException('"findIdentityByAccessToken" is not implemented.');
+        // Alteração da função de forma a que o token de acesso seja suportado
+        return static::findOne([
+            'auth_key' => $token, 
+            'status' => self::STATUS_ACTIVE
+        ]);
     }
 
     /**
