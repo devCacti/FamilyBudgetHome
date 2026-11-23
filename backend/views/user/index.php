@@ -75,7 +75,7 @@ $roleNames = [
                     return Url::toRoute([$action, 'id' => $model->id]);
                 },
                 'visibleButtons' => [
-                    'delete' => function ($model, $key, $index) {
+                    'delete' => function ($model) {
                         return (int)$model->id !== (int)Yii::$app->user->id;
                     },
                 ],
