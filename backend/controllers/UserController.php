@@ -171,6 +171,11 @@ class UserController extends Controller
      */
     public function actionDelete($id)
     {
+        if ((int)$id === (int)Yii::$app->user->id) {
+            Yii::$app->session->setFlash('error', 'Não pode eliminar o seu próprio utilizador.');
+            return $this->redirect(['index']);
+        }
+
         $model = $this->findModel($id);
         $model->status = User::STATUS_DELETED;
         $model->save(false);

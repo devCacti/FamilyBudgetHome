@@ -73,7 +73,12 @@ $roleNames = [
                 'class' => ActionColumn::className(),
                 'urlCreator' => function ($action, User $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
-                 }
+                },
+                'visibleButtons' => [
+                    'delete' => function ($model, $key, $index) {
+                        return (int)$model->id !== (int)Yii::$app->user->id;
+                    },
+                ],
             ],
         ],
     ]); ?>
