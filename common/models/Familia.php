@@ -30,13 +30,27 @@ class Familia extends \yii\db\ActiveRecord
     }
 
     /**
+     * Gera automaticamente um código único antes de validar.
+     */
+    public function beforeValidate()
+    {
+        if (parent::beforeValidate()) {
+            if ($this->isNewRecord && empty($this->codigo_convite)) {
+                $this->codigo_convite = strtoupper(bin2hex(random_bytes(4)));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function rules()
     {
         return [
-            [['deleted_at'], 'default', 'value' => null],
-            [['updated_at'], 'default', 'value' => 0],
+            [['updated_at'], 'default', 'value' => time()],
+            [['created_at'], 'default', 'value' => time()],
             [['nome', 'codigo_convite'], 'required'],
             [['created_at', 'updated_at', 'deleted_at'], 'integer'],
             [['nome'], 'string', 'max' => 255],
