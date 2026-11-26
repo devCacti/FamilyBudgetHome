@@ -30,10 +30,8 @@ class FamiliaController extends Controller
         $model = new Familia();
 
         if ($this->request->isPost && $model->load($this->request->post())) {
-            if (empty($model->codigo_convite)) {
-                $model->codigo_convite = strtoupper(Yii::$app->security->generateRandomString(6));
-            }
 
+            // Guardar a família
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', 'Família criada com sucesso!');
                 return $this->redirect(['site/index']);

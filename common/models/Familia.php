@@ -35,9 +35,7 @@ class Familia extends \yii\db\ActiveRecord
     public function beforeValidate()
     {
         if (parent::beforeValidate()) {
-            if ($this->isNewRecord && empty($this->codigo_convite)) {
-                $this->codigo_convite = strtoupper(bin2hex(random_bytes(4)));
-            }
+            $this->codigo_convite = $this->generateUniqueInvitationCode();
             return true;
         }
         return false;
@@ -94,4 +92,16 @@ class Familia extends \yii\db\ActiveRecord
         return $this->hasMany(Orcamento::class, ['id_familia' => 'id']);
     }
 
+    /**
+     * Generates a unique invitation code
+     */
+    public static function generateUniqueInvitationCode()
+    {
+        // 
+        do {
+            $code = strtoupper(bin2hex(random_bytes(4))); // Generates an 8-character code
+        } while (self::find()->where(['codigo_convite' => $code])->exists());
+
+        return $code;
+    }
 }

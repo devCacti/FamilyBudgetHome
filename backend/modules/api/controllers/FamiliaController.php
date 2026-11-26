@@ -19,7 +19,9 @@ class FamiliaController extends Controller
     public function actionCreate()
     {
         $model = new Familia();
-        $model->nome = Yii::$app->request->getBodyParam('nome');
+        $model->nome = Yii::$app->request->getBodyParam('nome'); // Obter o nome da família do corpo da requisição
+
+        // Se foi possível guardar o registo da família, retornar uma resposta de sucesso
         if ($model->save()) {
             Yii::$app->response->statusCode = 201; // Created
             return [
