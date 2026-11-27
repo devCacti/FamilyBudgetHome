@@ -8,9 +8,19 @@ use yii\rest\Controller; // Tipo de controller para APIs REST (Usado em 'extends
 
 // Modelos Common
 use common\models\Familia;
+use yii\filters\auth\HttpBearerAuth;
 
 class FamiliaController extends Controller
 {
+	public function behaviors()
+    {
+        $behaviors = parent::behaviors();
+        $behaviors['authenticator'] = [
+            'class' => HttpBearerAuth::class,
+        ];
+
+        return $behaviors;
+    }
     /**
      * Endpoint: /backend/web/api/familia/create
      * 
@@ -47,12 +57,41 @@ class FamiliaController extends Controller
      */
     public function actionDelete($id)
     {
+		// Verificar se o user atual tem premissão para eliminar a familia
+		if (!Yii::$app->user->can("eliminateFamily")) {
+			Yii::$app->response->statusCode = 403;
+
+			return [
+				"message" => "Familia deletion is not possible",
+				"status" => "error",
+
+			];
+		}
+
 		$model = Familia::find()
 			->where(["id" => $id, "deleted_at" => null])->one();
 
 		if ($model === null) {
-			throw new \yii\web\NotFoundHttpException('Familia not found.');
+			Yii::$app->response->statusCode = 500;
+
+			return [
+				"message" => ",",
+				"status" => "error"
+			];
 		}
+
+		/*
+		// Descomentar quando o owner_id da tabela familia estiver a funcionar
+		if ($model->owner_id != Yii::$app->user->id) {
+			Yii::$app->response->statusCode = 403;
+
+			return [
+				"message" => "Familia deletion is not possible",
+				"status" => "error",
+
+			];
+		}
+		 */
 
 		// updateAttributes() grava só esta coluna, sem passar pela validação
 		$updated = $model->updateAttributes([
