@@ -40,4 +40,11 @@ class FamiliaController extends Controller
 
         return $this->render('create', ['model' => $model]);
     }
+
+    public function actionDelete()
+    {
+		// Nao vai funcionar
+        $model = Familia::find();
+        return $this->render('delete', ['model' => $model]);
+    }
 }
