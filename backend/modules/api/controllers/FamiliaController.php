@@ -38,4 +38,43 @@ class FamiliaController extends Controller
             'errors' => $model->errors,
         ];
     }
+
+    /**
+     * Endpoint: /backend/web/api/familia/{id}
+     * 
+     * Método: DELETE
+	 * Soft Delete: nao apaga a linha, apenas preenche o deleted_at
+     */
+    public function actionDelete($id)
+    {
+		$model = Familia::find()
+			->where(["id" => $id, "deleted_at" => null])->one();
+
+		if ($model === null) {
+			throw new \yii\web\NotFoundHttpException('Familia not found.');
+		}
+
+		// updateAttributes() grava só esta coluna, sem passar pela validação
+		$updated = $model->updateAttributes([
+			"deleted_at" => time(),
+		]);
+
+		if ($updated === false) {
+			Yii::$app->response->statusCode = 500;
+
+			return [
+				"message" => "Familia deletion failed.",
+				"status" => "error",
+				"errors" => $model->errors
+
+			];
+		}
+
+        Yii::$app->response->statusCode = 200; 
+        return [
+            "message" => "Familia deleted successfully.",
+            "status" => "success",
+            "familia" => $model,
+        ];
+    }
 }
