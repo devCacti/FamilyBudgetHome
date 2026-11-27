@@ -49,7 +49,7 @@ class SearchFamilia extends Familia
      */
     public function search($params, $formName = null)
     {
-        $query = Familia::find();
+        $query = Familia::find()->where(["deleted_at" => null]);
 
         // add conditions that should always apply here
 

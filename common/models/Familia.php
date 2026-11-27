@@ -35,6 +35,7 @@ class Familia extends \yii\db\ActiveRecord
     public function beforeValidate()
     {
         if (parent::beforeValidate()) {
+			// Apenas gera um codigo na criação de uma familia
 			if ($this->isNewRecord && empty($this->codigo_convite)) {
                 $this->codigo_convite = self::generateUniqueInvitationCode();
             }
