@@ -67,6 +67,18 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
+    public function fields()
+    {
+        return [
+            'id',
+            'username',
+            'email'
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public static function findIdentity($id): User|null
     {
         return static::findOne(['id' => $id, 'status' => self::STATUS_ACTIVE]);

@@ -31,6 +31,9 @@ class FamiliaController extends Controller
 
         if ($this->request->isPost && $model->load($this->request->post())) {
 
+            // Atribuir Owner
+            $model->owner_id = Yii::$app->user->id;
+
             // Guardar a família
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', 'Família criada com sucesso!');

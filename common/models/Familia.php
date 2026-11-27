@@ -10,12 +10,14 @@ use Yii;
  * @property int $id
  * @property string $nome
  * @property string $codigo_convite
+ * @property int|null $owner_id
  * @property int|null $created_at
  * @property int|null $updated_at
  * @property int|null $deleted_at
  *
  * @property Bolsa[] $bolsas
  * @property Orcamento[] $orcamentos
+ * @property User $owner
  */
 class Familia extends \yii\db\ActiveRecord
 {
@@ -49,11 +51,13 @@ class Familia extends \yii\db\ActiveRecord
         return [
             [['updated_at'], 'default', 'value' => time()],
             [['created_at'], 'default', 'value' => time()],
-            [['nome', 'codigo_convite'], 'required'],
-            [['created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['nome', 'codigo_convite', 'owner_id'], 'required'],
+            [['owner_id', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
             [['nome'], 'string', 'max' => 255],
             [['codigo_convite'], 'string', 'max' => 10],
             [['codigo_convite'], 'unique'],
+            // Adiciona a validação para garantir que o owner_id existe na tabela User
+            [['owner_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['owner_id' => 'id']],
         ];
     }
 
@@ -66,10 +70,34 @@ class Familia extends \yii\db\ActiveRecord
             'id' => 'ID',
             'nome' => 'Nome',
             'codigo_convite' => 'Codigo Convite',
+            'owner_id' => 'Owner ID',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
             'deleted_at' => 'Deleted At',
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function extraFields()
+    {
+        return [
+            'owner',
+        ];
+    }
+
+
+    // CUSTOM QUERIES
+
+    /**
+     * Gets query for [[Owner]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getOwner()
+    {
+        return $this->hasOne(User::class, ['id' => 'owner_id']);
     }
 
     /**
