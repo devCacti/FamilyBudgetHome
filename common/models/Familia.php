@@ -30,13 +30,25 @@ class Familia extends \yii\db\ActiveRecord
     }
 
     /**
+     * Gera automaticamente um código único antes de validar.
+     */
+    public function beforeValidate()
+    {
+        if (parent::beforeValidate()) {
+            $this->codigo_convite = $this->generateUniqueInvitationCode();
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function rules()
     {
         return [
-            [['deleted_at'], 'default', 'value' => null],
-            [['updated_at'], 'default', 'value' => 0],
+            [['updated_at'], 'default', 'value' => time()],
+            [['created_at'], 'default', 'value' => time()],
             [['nome', 'codigo_convite'], 'required'],
             [['created_at', 'updated_at', 'deleted_at'], 'integer'],
             [['nome'], 'string', 'max' => 255],
@@ -80,4 +92,16 @@ class Familia extends \yii\db\ActiveRecord
         return $this->hasMany(Orcamento::class, ['id_familia' => 'id']);
     }
 
+    /**
+     * Generates a unique invitation code
+     */
+    public static function generateUniqueInvitationCode()
+    {
+        // 
+        do {
+            $code = strtoupper(bin2hex(random_bytes(4))); // Generates an 8-character code
+        } while (self::find()->where(['codigo_convite' => $code])->exists());
+
+        return $code;
+    }
 }
