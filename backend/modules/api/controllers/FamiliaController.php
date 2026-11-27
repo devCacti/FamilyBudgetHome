@@ -12,11 +12,21 @@ use yii\filters\auth\HttpBearerAuth;
 
 class FamiliaController extends Controller
 {
-	public function behaviors()
+    public function behaviors()
     {
         $behaviors = parent::behaviors();
+
+        // Adicionar autenticação via Bearer Token
         $behaviors['authenticator'] = [
-            'class' => HttpBearerAuth::class,
+            'class' => \yii\filters\auth\HttpBearerAuth::class,
+        ];
+
+        // Adicionar filtro de verbos para os endpoints do controller
+        $behaviors['verbFilter'] = [
+            'class' => \yii\filters\VerbFilter::class,
+            'actions' => [
+                'create' => ['POST'], // Apenas permitir POST para o endpoint create
+            ],
         ];
 
         return $behaviors;
@@ -31,13 +41,16 @@ class FamiliaController extends Controller
         $model = new Familia();
         $model->nome = Yii::$app->request->getBodyParam('nome'); // Obter o nome da família do corpo da requisição
 
+        // Obter o ID do usuário autenticado (owner_id)
+        $model->owner_id = Yii::$app->user->id;
+
         // Se foi possível guardar o registo da família, retornar uma resposta de sucesso
         if ($model->save()) {
             Yii::$app->response->statusCode = 201; // Created
             return [
                 'message' => 'Familia created successfully.',
                 'status' => 'success',
-                'familia' => $model,
+                'familia' => $model->toArray([], ['owner']),
             ];
         }
 
