@@ -32,6 +32,14 @@ class SearchFamilia extends Familia
     }
 
     /**
+     * {@inheritdoc}
+     */
+    public function beforeValidate()
+    {
+        return Model::beforeValidate();
+    }
+
+    /**
      * Creates data provider instance with search query applied
      *
      * @param array $params
