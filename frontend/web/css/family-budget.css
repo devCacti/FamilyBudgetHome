@@ -3810,4 +3810,27 @@ body.fbh-theme--light #footer {
   margin-left: var(--fbh-sidebar-width) !important;
 }
 
+/* Eliminação de família */
+.familia-delete h1 {
+  margin-bottom: 12px;
+  color: var(--fbh-text);
+}
 
+.fbh-delete-desc {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fbh-muted);
+  max-width: 560px;
+}
+
+.fbh-delete-warning {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #dc2626;
+}
+
+body.fbh-theme--dark .fbh-delete-warning {
+  color: #f87171;
+}

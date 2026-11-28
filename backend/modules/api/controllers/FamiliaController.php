@@ -81,37 +81,35 @@ class FamiliaController extends Controller
 			];
 		}
 
-		$model = Familia::find()
-			->where(["id" => $id, "deleted_at" => null])->one();
+		$model = Familia::findOne([
+			"id" => $id,
+			"deleted_at" => null,
+		]);
 
+
+		// Se um modelo não foi encontrado, retornar um erro
 		if ($model === null) {
-			Yii::$app->response->statusCode = 500;
+			Yii::$app->response->statusCode = 404;
 
 			return [
-				"message" => ",",
+				"message" => "Familia not found",
 				"status" => "error"
 			];
 		}
 
-		/*
-		// Descomentar quando o owner_id da tabela familia estiver a funcionar
+		// verificar que o user atual é o owner da familia que quer eliminar
 		if ($model->owner_id != Yii::$app->user->id) {
 			Yii::$app->response->statusCode = 403;
 
 			return [
-				"message" => "Familia deletion is not possible",
+				"message" => "You are not the owner of this familia",
 				"status" => "error",
-
 			];
 		}
-		 */
 
-		// updateAttributes() grava só esta coluna, sem passar pela validação
-		$updated = $model->updateAttributes([
-			"deleted_at" => time(),
-		]);
+		$model->deleted_at = time();
 
-		if ($updated === false) {
+		if (!$model->save(false)) {
 			Yii::$app->response->statusCode = 500;
 
 			return [

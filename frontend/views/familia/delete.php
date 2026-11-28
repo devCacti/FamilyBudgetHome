@@ -5,30 +5,29 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var common\models\Familia $model */
 
-$this->title = "Eliminar Familia"
+$this->title = 'Eliminar Família';
 ?>
 
-<div class="card border-0 delete-family-card">
-    <div class="card-body p-0">
-        <h2 class="h4 fw-normal mb-3 delete-family-title">Eliminar família</h2>
+<div class="familia-delete">
+    <h1><?= Html::encode($this->title) ?></h1>
 
-        <p class="mb-3 delete-family-description">
-            Todos os membros perderão o acesso à família e aos dados partilhados.
-        </p>
+    <p class="fbh-delete-desc">
+        Todos os membros perderão o acesso à família e aos dados partilhados.
+    </p>
 
-        <p class="fw-medium mb-4 delete-family-warning">
-            Esta ação é permanente e não pode ser anulada.
-        </p>
+    <p class="fbh-delete-warning">
+        Esta ação é permanente e não pode ser anulada.
+    </p>
 
-        <button type="button"
-                class="btn w-100 btn-delete-family"
-                data-bs-toggle="modal"
-                data-bs-target="#confirmDeleteFamilyModal">
-            Eliminar família
-        </button>
-    </div>
+    <button type="button"
+            class="btn btn-danger"
+            data-bs-toggle="modal"
+            data-bs-target="#confirmDeleteFamilyModal">
+        Eliminar família
+    </button>
 </div>
 
+<!-- Modal de Confirmação -->
 <div class="modal fade" id="confirmDeleteFamilyModal" tabindex="-1" aria-labelledby="confirmDeleteFamilyLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow">
@@ -42,7 +41,7 @@ $this->title = "Eliminar Familia"
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Cancelar</button>
 
-                <?= Html::beginForm(['familia/delete', 'id' => $model->id], 'post', ['class' => 'd-inline']) ?>
+                <?= Html::beginForm(['familia/delete'], 'post', ['class' => 'd-inline']) ?>
                     <?= Html::submitButton('Confirmar eliminação', [
                         'class' => 'btn btn-danger rounded-3',
                     ]) ?>
