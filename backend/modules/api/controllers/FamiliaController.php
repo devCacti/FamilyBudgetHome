@@ -8,6 +8,7 @@ use yii\rest\Controller; // Tipo de controller para APIs REST (Usado em 'extends
 
 // Modelos Common
 use common\models\Familia;
+use yii\filters\auth\HttpBearerAuth;
 
 class FamiliaController extends Controller
 {
@@ -30,7 +31,6 @@ class FamiliaController extends Controller
 
         return $behaviors;
     }
-
     /**
      * Endpoint: /backend/web/api/familia/create
      * 
@@ -59,6 +59,72 @@ class FamiliaController extends Controller
             'message' => 'Familia creation failed.',
             'status' => 'error',
             'errors' => $model->errors,
+        ];
+    }
+
+    /**
+     * Endpoint: /backend/web/api/familia/{id}
+     * 
+     * Método: DELETE
+	 * Soft Delete: nao apaga a linha, apenas preenche o deleted_at
+     */
+    public function actionDelete($id)
+    {
+		// Verificar se o user atual tem premissão para eliminar a familia
+		if (!Yii::$app->user->can("eliminateFamily")) {
+			Yii::$app->response->statusCode = 403;
+
+			return [
+				"message" => "Não tens permissões para apagar esta família",
+				"status" => "error",
+
+			];
+		}
+
+		$model = Familia::findOne([
+			"id" => $id,
+			"deleted_at" => null,
+		]);
+
+
+		// Se um modelo não foi encontrado, retornar um erro
+		if ($model === null) {
+			Yii::$app->response->statusCode = 404;
+
+			return [
+				"message" => "Familia não foi encontrada",
+				"status" => "error"
+			];
+		}
+
+		// verificar que o user atual é o owner da familia que quer eliminar
+		if ($model->owner_id != Yii::$app->user->id) {
+			Yii::$app->response->statusCode = 403;
+
+			return [
+				"message" => "Não és o dono desta familia",
+				"status" => "error",
+			];
+		}
+
+		$model->deleted_at = time();
+
+		if (!$model->save(false)) {
+			Yii::$app->response->statusCode = 500;
+
+			return [
+				"message" => "Falha na eliminição da familia",
+				"status" => "error",
+				"errors" => $model->errors
+
+			];
+		}
+
+        Yii::$app->response->statusCode = 200; 
+        return [
+            "message" => "Familia eliminada com sucesso",
+            "status" => "success",
+            "familia" => $model,
         ];
     }
 }

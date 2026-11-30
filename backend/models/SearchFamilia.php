@@ -32,6 +32,14 @@ class SearchFamilia extends Familia
     }
 
     /**
+     * {@inheritdoc}
+     */
+    public function beforeValidate()
+    {
+        return Model::beforeValidate();
+    }
+
+    /**
      * Creates data provider instance with search query applied
      *
      * @param array $params
@@ -41,7 +49,7 @@ class SearchFamilia extends Familia
      */
     public function search($params, $formName = null)
     {
-        $query = Familia::find();
+        $query = Familia::find()->where(["deleted_at" => null]);
 
         // add conditions that should always apply here
 
