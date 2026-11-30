@@ -92,7 +92,7 @@ class FamiliaController extends Controller
 			Yii::$app->response->statusCode = 404;
 
 			return [
-				"message" => "Familia not found",
+				"message" => "Familia não foi encontrada",
 				"status" => "error"
 			];
 		}
@@ -102,7 +102,7 @@ class FamiliaController extends Controller
 			Yii::$app->response->statusCode = 403;
 
 			return [
-				"message" => "You are not the owner of this familia",
+				"message" => "Não és o dono desta familia",
 				"status" => "error",
 			];
 		}
@@ -113,7 +113,7 @@ class FamiliaController extends Controller
 			Yii::$app->response->statusCode = 500;
 
 			return [
-				"message" => "Familia deletion failed.",
+				"message" => "Falha na eliminição da familia",
 				"status" => "error",
 				"errors" => $model->errors
 
@@ -122,7 +122,7 @@ class FamiliaController extends Controller
 
         Yii::$app->response->statusCode = 200; 
         return [
-            "message" => "Familia deleted successfully.",
+            "message" => "Familia eliminada com sucesso",
             "status" => "success",
             "familia" => $model,
         ];
