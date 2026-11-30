@@ -75,7 +75,7 @@ class FamiliaController extends Controller
 			Yii::$app->response->statusCode = 403;
 
 			return [
-				"message" => "Familia deletion is not possible",
+				"message" => "Não tens permissões para apagar esta família",
 				"status" => "error",
 
 			];

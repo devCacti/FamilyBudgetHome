@@ -6,7 +6,7 @@ use Yii;
 use yii\web\Controller;
 use yii\filters\AccessControl;
 use common\models\Familia;
-use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
 
 class FamiliaController extends Controller
 {
@@ -58,7 +58,7 @@ class FamiliaController extends Controller
 		]);
         
         if ($model === null) {
-            throw new ForbiddenHttpException('Familia não encontrada');
+            throw new NotFoundHttpException('Familia não encontrada');
         }
 
         if ($this->request->isPost) {
