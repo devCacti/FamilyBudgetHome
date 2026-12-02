@@ -52,6 +52,11 @@ return [
                 // Regras para os endpoints da API
                 'POST api/auth/signup' => 'api/auth/signup',
                 'POST api/auth/login' => 'api/auth/login',
+
+                // Regra geral para qualquer endpoint da API que siga o padrão: /api/<controller>/<action>/<id>
+                // Ex: POST api/familia/join/67SIXSEVEN
+                'POST api/<controller:[\w-]+>/<action:[\w-]+>/<id:\w+>' => 'api/<controller>/<action>',
+
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => ['api/familia', 'api/auth'],

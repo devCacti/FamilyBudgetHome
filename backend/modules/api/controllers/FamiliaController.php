@@ -8,6 +8,7 @@ use yii\rest\Controller; // Tipo de controller para APIs REST (Usado em 'extends
 
 // Modelos Common
 use common\models\Familia;
+use common\models\MembroFamilia;
 use yii\filters\auth\HttpBearerAuth;
 
 class FamiliaController extends Controller
@@ -18,7 +19,7 @@ class FamiliaController extends Controller
 
         // Adicionar autenticação via Bearer Token
         $behaviors['authenticator'] = [
-            'class' => \yii\filters\auth\HttpBearerAuth::class,
+            'class' => HttpBearerAuth::class,
         ];
 
         // Adicionar filtro de verbos para os endpoints do controller
@@ -26,6 +27,8 @@ class FamiliaController extends Controller
             'class' => \yii\filters\VerbFilter::class,
             'actions' => [
                 'create' => ['POST'], // Apenas permitir POST para o endpoint create
+                'join' => ['POST'], // Apenas permitir POST para o endpoint join
+                'delete' => ['DELETE'], // Apenas permitir DELETE para o endpoint delete
             ],
         ];
 
@@ -59,6 +62,82 @@ class FamiliaController extends Controller
             'message' => 'Familia creation failed.',
             'status' => 'error',
             'errors' => $model->errors,
+        ];
+    }
+
+    /**
+     * Endpoint: /backend/web/api/familia/join/{id}
+     * 
+     * $id: Código de convite da família que o utilizador quer entrar
+     * 
+     * Método: POST
+     */
+    public function actionJoin($id)
+    {
+        $model = Familia::findOne([
+            'codigo_convite' => $id,
+            'deleted_at' => null,
+        ]);
+
+        // Caso o modelo não seja encontrado, retornar um erro 404 not found
+        if ($model === null) {
+            Yii::$app->response->statusCode = 404; // Not Found
+            return [
+                'message' => 'Familia não encontrada.',
+                'status' => 'error',
+            ];
+        }
+
+        // Verificar se o utilizador já é membro da família
+        $membroExistente = MembroFamilia::findOne([
+            'id_familia' => $model->id,
+            'id_user' => Yii::$app->user->id,
+        ]);
+
+        // Se o utilizador já for membro da família, retornar um erro
+        if ($membroExistente !== null) {
+            Yii::$app->response->statusCode = 400; // Bad Request
+            return [
+                'message' => 'O utilizador já é membro desta família.',
+                'status' => 'error',
+            ];
+        }
+
+        // Gerar um novo código de convite para a família
+        $model->codigo_convite = Familia::generateUniqueInvitationCode();
+
+        // Verificar que o codigo convite é guardado com sucesso
+        if (!$model->save(false)) {
+            Yii::$app->response->statusCode = 500; // Internal Server Error
+            return [
+                // Aqui não dizemos o que falhou, apenas dizemos que não deu.
+                'message' => 'Falha ao entrar na família.',
+                'status' => 'error',
+                'errors' => $model->errors,
+            ];
+        }
+
+        // Adicionar o utilizador autenticado como membro da família
+        $membroFamilia = new MembroFamilia();
+        $membroFamilia->id_familia = $model->id;
+        $membroFamilia->id_user = Yii::$app->user->id;
+
+        // Guardar o registo, caso dê, retornar uma resposta 200 OK com informação da família
+        if ($membroFamilia->save()) {
+            Yii::$app->response->statusCode = 200; // OK
+            return [
+                'message' => 'Joined familia successfully.',
+                'status' => 'success',
+                'familia' => $model->toArray([], ['owner']),
+            ];
+        }
+
+        // Caso não seja possível guardar o registo, retornar uma resposta 422 (Por alguma raazão não foi possível guardar o registo)
+        Yii::$app->response->statusCode = 422; // Unprocessable Entity
+        return [
+            'message' => 'Failed to join familia.',
+            'status' => 'error',
+            'errors' => $membroFamilia->errors,
         ];
     }
 
