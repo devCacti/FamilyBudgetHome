@@ -8,16 +8,19 @@ use Yii;
  * This is the model class for table "familia".
  *
  * @property int $id
+ * @property int|null $id_codigo
  * @property string $nome
- * @property string $codigo_convite
- * @property int|null $owner_id
+ * @property int $owner_id
  * @property int|null $created_at
  * @property int|null $updated_at
  * @property int|null $deleted_at
  *
  * @property Bolsa[] $bolsas
+ * @property Codigo $codigo
+ * @property Convite $convite
  * @property Orcamento[] $orcamentos
  * @property User $owner
+ * @property User[] $users
  */
 class Familia extends \yii\db\ActiveRecord
 {
@@ -52,14 +55,12 @@ class Familia extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+            [['id_codigo', 'deleted_at'], 'default', 'value' => null],
             [['updated_at'], 'default', 'value' => time()],
-            [['created_at'], 'default', 'value' => time()],
-            [['nome', 'codigo_convite', 'owner_id'], 'required'],
-            [['owner_id', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['id_codigo', 'owner_id', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['nome', 'owner_id'], 'required'],
             [['nome'], 'string', 'max' => 255],
-            [['codigo_convite'], 'string', 'max' => 10],
-            [['codigo_convite'], 'unique'],
-            // Adiciona a validação para garantir que o owner_id existe na tabela User
+            [['id_codigo'], 'exist', 'skipOnError' => true, 'targetClass' => Codigo::class, 'targetAttribute' => ['id_codigo' => 'id']],
             [['owner_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['owner_id' => 'id']],
         ];
     }
@@ -71,8 +72,8 @@ class Familia extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
+            'id_codigo' => 'Id Codigo',
             'nome' => 'Nome',
-            'codigo_convite' => 'Codigo Convite',
             'owner_id' => 'Owner ID',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
@@ -124,15 +125,27 @@ class Familia extends \yii\db\ActiveRecord
     }
 
     /**
-     * Generates a unique invitation code
+     * Gets a new unique invitation code for the family.
+     * 
+     * @return string|null The unique invitation code, null if failed.
      */
-    public static function generateUniqueInvitationCode()
-    {
-        // 
-        do {
-            $code = strtoupper(bin2hex(random_bytes(4))); // Generates an 8-character code
-        } while (self::find()->where(['codigo_convite' => $code])->exists());
+    public function newInvitationCode(){
+        // Gera um novo código de convite único pela classe codigo
+        $code = Codigo::generateUniqueCode();
 
-        return $code;
+        if ($code === null) {
+            return null; // Retorna null se não conseguiu gerar um código único
+        }
+
+        // Atualiza o id_codigo e o código da família
+        $this->id_codigo = $code->id;
+        $this->codigo = $code;
+
+        // Guarda as alterações no modelo da família
+        if ($this->save(false)) {
+            return $code->codigo;
+        }
+        
+        return null;
     }
 }

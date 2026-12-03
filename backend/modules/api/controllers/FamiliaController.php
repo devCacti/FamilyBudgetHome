@@ -104,10 +104,10 @@ class FamiliaController extends Controller
         }
 
         // Gerar um novo código de convite para a família
-        $model->codigo_convite = Familia::generateUniqueInvitationCode();
+        $codeResult = $model->newInvitationCode();
 
         // Verificar que o codigo convite é guardado com sucesso
-        if (!$model->save(false)) {
+        if (!$model->save(false) || $codeResult === null) {
             Yii::$app->response->statusCode = 500; // Internal Server Error
             return [
                 // Aqui não dizemos o que falhou, apenas dizemos que não deu.
@@ -138,6 +138,63 @@ class FamiliaController extends Controller
             'message' => 'Failed to join familia.',
             'status' => 'error',
             'errors' => $membroFamilia->errors,
+        ];
+    }
+
+    /**
+     * Endpoint: /backend/web/api/familia/{id}
+     * 
+     * Método: PUT
+     * Recebe um JSON com os campos todos, e atualiza tudo (exceto as datas de criação e atualização)
+     */
+    public function actionUpdate($id)
+    {
+        $model = Familia::findOne([
+            'id' => $id,
+            'deleted_at' => null,
+        ]);
+
+        // Se um modelo não foi encontrado, retornar um erro
+        if ($model === null) {
+            Yii::$app->response->statusCode = 404;
+
+            return [
+                "message" => "Familia não foi encontrada",
+                "status" => "error"
+            ];
+        }
+
+        // verificar que o user atual é líder da família que quer atualizar
+        // Tem que ter a role de "lider" para poder atualizar a família
+        // Tem que ser membro da família para poder atualizar a família
+        if (!Yii::$app->user->can("editFamily") || !MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => Yii::$app->user->id])) {
+            Yii::$app->response->statusCode = 403;
+
+            return [
+                "message" => "Não tens permissões para atualizar esta família",
+                "status" => "error",
+                "errors" => [ "Permissões insuficientes." ]
+            ];
+        }
+
+        // Atualizar os campos do modelo com os dados recebidos no corpo da requisição
+        $model->load(Yii::$app->request->getBodyParams(), '');
+
+        // Guardar as alterações no modelo
+        if ($model->save()) {
+            Yii::$app->response->statusCode = 200; // OK
+            return [
+                "message" => "Familia atualizada com sucesso",
+                "status" => "success",
+                "familia" => $model,
+            ];
+        }
+
+        Yii::$app->response->statusCode = 422; // Unprocessable Entity
+        return [
+            "message" => "Falha na atualização da familia",
+            "status" => "error",
+            "errors" => $model->errors,
         ];
     }
 
