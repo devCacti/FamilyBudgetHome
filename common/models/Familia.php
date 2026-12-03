@@ -41,8 +41,8 @@ class Familia extends \yii\db\ActiveRecord
     {
         if (parent::beforeValidate()) {
 			// Apenas gera um codigo na criação de uma familia
-			if (empty($this->codigo_convite)) {
-                $this->codigo_convite = self::generateUniqueInvitationCode();
+			if (empty($this->id_codigo)) {
+                $this->newInvitationCode();
             }
             return true;
         }
@@ -124,28 +124,28 @@ class Familia extends \yii\db\ActiveRecord
         return $this->hasMany(Orcamento::class, ['id_familia' => 'id']);
     }
 
+    public function getCodigo()
+    {
+        return $this->hasOne(Codigo::class, ['id' => 'id_codigo']);
+    }
+
     /**
      * Gets a new unique invitation code for the family.
      * 
      * @return string|null The unique invitation code, null if failed.
      */
-    public function newInvitationCode(){
-        // Gera um novo código de convite único pela classe codigo
+    public function newInvitationCode()
+    {
+        // Gera um novo código de convite único pela classe Codigo
         $code = Codigo::generateUniqueCode();
 
         if ($code === null) {
-            return null; // Retorna null se não conseguiu gerar um código único
+            return null; // não conseguiu gerar um código único
         }
 
-        // Atualiza o id_codigo e o código da família
+        // Só associa o código; quem grava a família é o save() de quem chamou
         $this->id_codigo = $code->id;
-        $this->codigo = $code;
 
-        // Guarda as alterações no modelo da família
-        if ($this->save(false)) {
-            return $code->codigo;
-        }
-        
-        return null;
+        return $code->codigo;
     }
 }

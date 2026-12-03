@@ -12,17 +12,10 @@ return [
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'backend\controllers',
     'bootstrap' => ['log'],
-    'modules' => [
-        'api' => [
-            'class' => 'backend\modules\api\ModuleAPI',
-        ]
-    ],
+    'modules' => [],
     'components' => [
         'request' => [
             'csrfParam' => '_csrf-backend',
-            'parsers' => [
-                'application/json' => 'yii\web\JsonParser',
-            ],
         ],
         'user' => [
             'identityClass' => \common\models\User::class,
@@ -48,27 +41,12 @@ return [
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
-            'rules' => [
-                // Regras para os endpoints da API
-                'POST api/auth/signup' => 'api/auth/signup',
-                'POST api/auth/login' => 'api/auth/login',
-
-                // Regra geral para qualquer endpoint da API que siga o padrão: /api/<controller>/<action>/<id>
-                // Ex: POST api/familia/join/67SIXSEVEN
-                'POST api/<controller:[\w-]+>/<action:[\w-]+>/<id:\w+>' => 'api/<controller>/<action>',
-
-                [
-                    'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/familia', 'api/auth'],
-                    'pluralize' => false, // Para evitar que se meta um "s" no final do controller, fica no singular cada controller
-                ],
-            ],
+            'rules' => [],
         ],
     ],
     'params' => $params,
     'as access' => [
         'class' => \yii\filters\AccessControl::class,
-        'except' => ['api/*'],
         'rules' => [
             [
                 'controllers' => ['site'],

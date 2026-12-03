@@ -1,6 +1,6 @@
 <?php
 
-namespace backend\modules\api\controllers;
+namespace api\modules\v1\controllers;
 
 // Incluir os modelos necessários
 use Yii;
@@ -14,7 +14,7 @@ use common\models\LoginForm;
 class AuthController extends Controller
 {
     /**
-     * Endpoint: /backend/web/api/auth/signup
+     * Endpoint: /api/v1/auth/signup
      * 
      * Método: POST
      */
@@ -46,7 +46,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Endpoint: /backend/web/api/auth/login
+     * Endpoint: /api/v1/auth/login
      * 
      * Método: POST
      */

@@ -27,21 +27,25 @@ $this->params['breadcrumbs'][] = $this->title;
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
+        ['class' => 'yii\grid\SerialColumn'],
 
-            'id',
-            'nome',
-            'codigo_convite',
-            'created_at',
-            'updated_at',
-            //'deleted_at',
-            [
-                'class' => ActionColumn::className(),
-                'urlCreator' => function ($action, Familia $model, $key, $index, $column) {
-                    return Url::toRoute([$action, 'id' => $model->id]);
-                 }
-            ],
+        'id',
+        'nome',
+        [
+            'attribute' => 'codigo_convite',
+            'label' => 'Código de convite',
+            'value' => 'codigo.codigo',
         ],
+        'created_at',
+        'updated_at',
+        //'deleted_at',
+        [
+            'class' => ActionColumn::className(),
+            'urlCreator' => function ($action, Familia $model, $key, $index, $column) {
+                return Url::toRoute([$action, 'id' => $model->id]);
+            }
+        ],
+    ],
     ]); ?>
 
 
