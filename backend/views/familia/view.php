@@ -31,7 +31,10 @@ $this->params['breadcrumbs'][] = $this->title;
         'attributes' => [
             'id',
             'nome',
-            'codigo_convite',
+            [
+                'label' => 'Código de convite',
+                'value' => $model->codigo->codigo ?? null,
+            ],
             'created_at',
             'updated_at',
             'deleted_at',

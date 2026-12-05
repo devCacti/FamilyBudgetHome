@@ -3,26 +3,28 @@
 namespace common\models;
 
 use Yii;
+use common\components\FamiliaRole;
 
 /**
  * This is the model class for table "familia".
  *
  * @property int $id
+ * @property int|null $id_codigo
  * @property string $nome
- * @property string $codigo_convite
- * @property int|null $owner_id
+ * @property int $owner_id
  * @property int|null $created_at
  * @property int|null $updated_at
  * @property int|null $deleted_at
  *
  * @property Bolsa[] $bolsas
+ * @property Codigo $codigo
+ * @property Convite $convite
  * @property Orcamento[] $orcamentos
  * @property User $owner
+ * @property User[] $users
  */
 class Familia extends \yii\db\ActiveRecord
 {
-
-
     /**
      * {@inheritdoc}
      */
@@ -38,8 +40,8 @@ class Familia extends \yii\db\ActiveRecord
     {
         if (parent::beforeValidate()) {
 			// Apenas gera um codigo na criação de uma familia
-			if (empty($this->codigo_convite)) {
-                $this->codigo_convite = self::generateUniqueInvitationCode();
+			if (empty($this->id_codigo)) {
+                $this->newInvitationCode();
             }
             return true;
         }
@@ -52,14 +54,12 @@ class Familia extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+            [['id_codigo', 'deleted_at'], 'default', 'value' => null],
             [['updated_at'], 'default', 'value' => time()],
-            [['created_at'], 'default', 'value' => time()],
-            [['nome', 'codigo_convite', 'owner_id'], 'required'],
-            [['owner_id', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['id_codigo', 'owner_id', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['nome', 'owner_id'], 'required'],
             [['nome'], 'string', 'max' => 255],
-            [['codigo_convite'], 'string', 'max' => 10],
-            [['codigo_convite'], 'unique'],
-            // Adiciona a validação para garantir que o owner_id existe na tabela User
+            [['id_codigo'], 'exist', 'skipOnError' => true, 'targetClass' => Codigo::class, 'targetAttribute' => ['id_codigo' => 'id']],
             [['owner_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['owner_id' => 'id']],
         ];
     }
@@ -71,8 +71,8 @@ class Familia extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
+            'id_codigo' => 'Id Codigo',
             'nome' => 'Nome',
-            'codigo_convite' => 'Codigo Convite',
             'owner_id' => 'Owner ID',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
@@ -83,10 +83,34 @@ class Familia extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
+    public function fields()
+    {
+        // Verificar se o campo deleted_at é nulo antes de retornar os campos
+        if ($this->deleted_at === null) {
+            return [
+                'id',
+                'nome',
+                'created_at',
+                'updated_at'
+            ];
+        }
+        return [
+            'id',
+            'nome',
+            'created_at',
+            'updated_at',
+            'deleted_at'
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function extraFields()
     {
         return [
             'owner',
+            'codigo'
         ];
     }
 
@@ -123,16 +147,73 @@ class Familia extends \yii\db\ActiveRecord
         return $this->hasMany(Orcamento::class, ['id_familia' => 'id']);
     }
 
-    /**
-     * Generates a unique invitation code
-     */
-    public static function generateUniqueInvitationCode()
+    public function getCodigo()
     {
-        // 
-        do {
-            $code = strtoupper(bin2hex(random_bytes(4))); // Generates an 8-character code
-        } while (self::find()->where(['codigo_convite' => $code])->exists());
+        return $this->hasOne(Codigo::class, ['id' => 'id_codigo']);
+    }
 
-        return $code;
+    /**
+     * Gets a new unique invitation code for the family.
+     * 
+     * @return string|null The unique invitation code, null if failed.
+     */
+    public function newInvitationCode()
+    {
+        // Gera um novo código de convite único pela classe Codigo
+        $code = Codigo::generateUniqueCode();
+
+        if ($code === null) {
+            return null; // não conseguiu gerar um código único
+        }
+
+        // Só associa o código; quem grava a família é o save() de quem chamou
+        $this->id_codigo = $code->id;
+
+        return $code->codigo;
+    }
+
+    /**
+     * Gets all users associated with this family
+     * 
+     * @return Yii\db\ActiveQuery<User>
+     */
+    public function getUsers()
+    {
+        return $this->hasMany(User::class, ['id' => 'id_user'])
+            ->viaTable('membro_familia', ['id_familia' => 'id']);
+    }
+
+    /**
+     * Removes user with {@abstract id}
+     */
+    public function removeUser($userId)
+    {
+        // Remover o utilizador da família, meter como deleted_at, e mudar a role para "pendente"
+        MembroFamilia::updateAll(
+            ['deleted_at' => time()],
+            ['id_familia' => $this->id, 'id_user' => $userId]
+        );
+
+        // Define a role do utilizador para "pendente"
+        FamiliaRole::set($userId, FamiliaRole::PENDING);
+    }
+
+
+    /**
+     * Removes all users from the family and sets their roles to "pending".
+     * 
+     * @return void
+     */
+    public function removeAllMembers()
+    {
+        $users = $this->users;
+
+        foreach ($users as $user) {
+            // Remover o utilizador da família
+            MembroFamilia::deleteAll(['id_familia' => $this->id, 'id_user' => $user->id]);
+
+            // Define a role do utilizador para "pendente"
+            FamiliaRole::set($user->id, FamiliaRole::PENDING);
+        }
     }
 }

@@ -11,9 +11,8 @@ use common\models\Familia;
  */
 class SearchFamilia extends Familia
 {
-    /**
-     * {@inheritdoc}
-     */
+    public $codigo_convite;
+
     public function rules()
     {
         return [
@@ -22,59 +21,51 @@ class SearchFamilia extends Familia
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function scenarios()
     {
-        // bypass scenarios() implementation in the parent class
         return Model::scenarios();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function beforeValidate()
     {
+        // Keep this override: it stops the Familia::beforeValidate()
+        // from generating a new code every time you search
         return Model::beforeValidate();
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     * @param string|null $formName Form name to be used into `->load()` method.
-     *
-     * @return ActiveDataProvider
-     */
     public function search($params, $formName = null)
     {
-        $query = Familia::find()->where(["deleted_at" => null]);
-
-        // add conditions that should always apply here
+        $query = Familia::find()
+            ->alias('f')
+            ->joinWith('codigo c')
+            ->where(['f.deleted_at' => null]);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
         ]);
 
+        // Allow sorting by the code column
+        $dataProvider->sort->attributes['codigo_convite'] = [
+            'asc' => ['c.codigo' => SORT_ASC],
+            'desc' => ['c.codigo' => SORT_DESC],
+        ];
+
         $this->load($params, $formName);
 
         if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
             return $dataProvider;
         }
 
-        // grid filtering conditions
+        // Prefix with the alias to avoid ambiguous column names after the join
         $query->andFilterWhere([
-            'id' => $this->id,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
-            'deleted_at' => $this->deleted_at,
+            'f.id' => $this->id,
+            'f.created_at' => $this->created_at,
+            'f.updated_at' => $this->updated_at,
+            'f.deleted_at' => $this->deleted_at,
         ]);
 
-        $query->andFilterWhere(['like', 'nome', $this->nome])
-            ->andFilterWhere(['like', 'codigo_convite', $this->codigo_convite]);
+        $query->andFilterWhere(['like', 'f.nome', $this->nome])
+            ->andFilterWhere(['like', 'c.codigo', $this->codigo_convite]);
 
         return $dataProvider;
     }

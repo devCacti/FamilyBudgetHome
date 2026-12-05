@@ -1,16 +1,16 @@
 <?php
 
-namespace backend\modules\api;
+namespace api\modules\v1;
 
 /**
  * api module definition class
  */
-class ModuleAPI extends \yii\base\Module
+class Module extends \yii\base\Module
 {
     /**
      * {@inheritdoc}
      */
-    public $controllerNamespace = 'backend\modules\api\controllers';
+    public $controllerNamespace = 'api\modules\v1\controllers';
 
     /**
      * {@inheritdoc}
