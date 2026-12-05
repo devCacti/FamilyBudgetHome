@@ -3,6 +3,7 @@
 namespace common\models;
 
 use Yii;
+use common\components\FamiliaRole;
 
 /**
  * This is the model class for table "familia".
@@ -24,8 +25,6 @@ use Yii;
  */
 class Familia extends \yii\db\ActiveRecord
 {
-
-
     /**
      * {@inheritdoc}
      */
@@ -84,10 +83,34 @@ class Familia extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
+    public function fields()
+    {
+        // Verificar se o campo deleted_at é nulo antes de retornar os campos
+        if ($this->deleted_at === null) {
+            return [
+                'id',
+                'nome',
+                'created_at',
+                'updated_at'
+            ];
+        }
+        return [
+            'id',
+            'nome',
+            'created_at',
+            'updated_at',
+            'deleted_at'
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function extraFields()
     {
         return [
             'owner',
+            'codigo'
         ];
     }
 
@@ -147,5 +170,50 @@ class Familia extends \yii\db\ActiveRecord
         $this->id_codigo = $code->id;
 
         return $code->codigo;
+    }
+
+    /**
+     * Gets all users associated with this family
+     * 
+     * @return Yii\db\ActiveQuery<User>
+     */
+    public function getUsers()
+    {
+        return $this->hasMany(User::class, ['id' => 'id_user'])
+            ->viaTable('membro_familia', ['id_familia' => 'id']);
+    }
+
+    /**
+     * Removes user with {@abstract id}
+     */
+    public function removeUser($userId)
+    {
+        // Remover o utilizador da família, meter como deleted_at, e mudar a role para "pendente"
+        MembroFamilia::updateAll(
+            ['deleted_at' => time()],
+            ['id_familia' => $this->id, 'id_user' => $userId]
+        );
+
+        // Define a role do utilizador para "pendente"
+        FamiliaRole::set($userId, FamiliaRole::PENDING);
+    }
+
+
+    /**
+     * Removes all users from the family and sets their roles to "pending".
+     * 
+     * @return void
+     */
+    public function removeAllMembers()
+    {
+        $users = $this->users;
+
+        foreach ($users as $user) {
+            // Remover o utilizador da família
+            MembroFamilia::deleteAll(['id_familia' => $this->id, 'id_user' => $user->id]);
+
+            // Define a role do utilizador para "pendente"
+            FamiliaRole::set($user->id, FamiliaRole::PENDING);
+        }
     }
 }
