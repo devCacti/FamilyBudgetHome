@@ -8,6 +8,8 @@ use yii\bootstrap5\Nav;
 use yii\bootstrap5\NavBar;
 use yii\helpers\Html;
 
+$hasFamily = !Yii::$app->user->isGuest && !Yii::$app->user->can("pending");
+
 $items = [
     // Secções do Template:
     [
@@ -15,52 +17,61 @@ $items = [
         'label' => '<span class="fbh-icon" aria-hidden="true">⌂</span><span>Família</span><i></i>',
         'url' => '#familia',
         'linkOptions' => ['class' => 'fbh-nav-link is-active'],
+		'visible' => $hasFamily
     ],
     [
         'id' => 'orcamento',
         'label' => '<span class="fbh-icon" aria-hidden="true">▤</span><span>Orçamento</span>',
         'url' => '#orcamento',
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     [
         'id' => 'rendimentos',
         'label' => '<span class="fbh-icon" aria-hidden="true">↗</span><span>Rendimentos</span>',
         'url' => '#rendimentos',
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     [
         'id' => 'bolsas',
         'label' => '<span class="fbh-icon" aria-hidden="true">◉</span><span>Bolsas</span>',
         'url' => '#bolsas',
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     [
         'id' => 'despesas',
         'label' => '<span class="fbh-icon" aria-hidden="true">↙</span><span>Despesas</span>',
         'url' => '#despesas',
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     [
         'id' => 'membros',
         'label' => '<span class="fbh-icon" aria-hidden="true">♧</span><span>Membros</span>',
         'url' => '#membros',
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     // Links originais do Yii2:
     [
         'label' => 'Home',
         'url' => ['/site/index'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     [
         'label' => 'About',
         'url' => ['/site/about'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     [
         'label' => 'Contact',
         'url' => ['/site/contact'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $hasFamily
     ],
     [
         'label' => 'Signup',
@@ -98,7 +109,11 @@ $items = [
         ],
     ) ?>
 
-    <div class="fbh-sidebar-label">ESPAÇO FAMILIAR</div>
+	<?php if ($hasFamily): ?>
+		<div class="fbh-sidebar-label">ESPAÇO FAMILIAR</div>
+	<?php else: ?>
+		<br>
+	<?php endif; ?>
 
     <?= Nav::widget(
         [
@@ -107,17 +122,18 @@ $items = [
             'items' => $items,
         ],
     ) ?>
-
-    <div class="fbh-sidebar-bottom">
-        <div class="fbh-sidebar-rule"></div>
-        <div class="fbh-family-label">FAMÍLIA ATIVA</div>
-        <div class="fbh-family-mini">
-            <span class="fbh-family-stack"><i>SF</i><i>MF</i><i>LF</i></span>
-            <span><strong>Família Ferreira</strong><small>4 membros</small></span>
-            <span class="fbh-chevron">⌄</span>
-        </div>
-        <div class="fbh-sidebar-note"><span>●</span> Tudo sincronizado</div>
-    </div>
+	<?php if ($hasFamily): ?>
+		<div class="fbh-sidebar-bottom">
+			<div class="fbh-sidebar-rule"></div>
+			<div class="fbh-family-label">FAMÍLIA ATIVA</div>
+			<div class="fbh-family-mini">
+				<span class="fbh-family-stack"><i>SF</i><i>MF</i><i>LF</i></span>
+				<span><strong>Família Ferreira</strong><small>4 membros</small></span>
+				<span class="fbh-chevron">⌄</span>
+			</div>
+			<div class="fbh-sidebar-note"><span>●</span> Tudo sincronizado</div>
+		</div>
+    <?php endif; ?>
 
     <?= Html::button(
         '&#127769;',

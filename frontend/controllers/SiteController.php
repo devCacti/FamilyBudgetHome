@@ -104,9 +104,15 @@ class SiteController extends Controller
             return $this->goHome();
         }
 
+		$this->layout = "minimal";
+
         $model = new LoginForm();
 
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
+			if (Yii::$app->user->can("pending")) {
+				return $this->redirect(['familia/create']);
+			}
+
             return $this->goBack();
         }
 
@@ -177,6 +183,7 @@ class SiteController extends Controller
      */
     public function actionSignup(): string|Response
     {
+		$this->layout = "minimal";
         $model = new SignupForm();
 
         $signed = $model->load(Yii::$app->request->post()) && $model->signup(
