@@ -6,6 +6,9 @@ use Yii;
 use yii\web\Controller;
 use yii\filters\AccessControl;
 use common\models\Familia;
+use common\models\Codigo;
+use common\models\User;
+use common\models\MembroFamilia;
 use yii\web\NotFoundHttpException;
 
 class FamiliaController extends Controller
@@ -17,7 +20,7 @@ class FamiliaController extends Controller
                 'class' => AccessControl::class,
                 'rules' => [
                     [
-                        'actions' => ['create', 'delete'],
+                        'actions' => ['create', 'join', 'delete'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -28,22 +31,89 @@ class FamiliaController extends Controller
 
     public function actionCreate()
     {
-        $model = new Familia();
+        $familia = new Familia();
 
-        if ($this->request->isPost && $model->load($this->request->post())) {
+        if ($this->request->isPost && $familia->load($this->request->post())) {
 
             // Atribuir Owner
-            $model->owner_id = Yii::$app->user->id;
+            $familia->owner_id = Yii::$app->user->id;
+
+            if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
+                Yii::$app->session->setFlash('error', 'Já fazes parte de outra família ativa. Não podes criar uma nova.');
+                return $this->redirect(['site/index']);
+            }
 
             // Guardar a família
-            if ($model->save()) {
+            if ($familia->save()) {
+                $membro = new MembroFamilia();
+                $membro->id_user = Yii::$app->user->id;
+                $membro->id_familia = $familia->id;
+                $membro->save();
+
+                FamiliaRole::set(Yii::$app->user->id, FamiliaRole::LEADER);
+
                 Yii::$app->session->setFlash('success', 'Família criada com sucesso!');
                 return $this->redirect(['site/index']);
             }
         }
 
-        return $this->render('create', ['model' => $model]);
+        return $this->render('create', ['model' => $familia]);  
     }
+
+    //Entrar numa familia
+    public function actionJoin()
+{
+    $model = new Familia();
+
+    if ($this->request->isPost) {
+        $post = $this->request->post('Familia');
+        $textoCodigo = trim($post['id_codigo'] ?? $this->request->post('codigo') ?? '');
+
+        // Procurar o código na tabela 'codigo'
+        $codigoRegisto = Codigo::findOne(['codigo' => $textoCodigo]);
+
+        if ($codigoRegisto) {
+            // Procurar a família ativa associada ao ID desse código
+            $familia = Familia::findOne([
+                'id_codigo' => $codigoRegisto->id,
+                'deleted_at' => null,
+            ]);
+
+            if ($familia) {
+                
+                if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
+                    Yii::$app->session->setFlash('error', 'Já fazes parte de outra família ativa. Não podes entrar em mais do que uma.');
+                    return  $this->redirect(['site/index']);// Redirecionar de volta para a página de juntar-se à família
+                }
+
+                // Gerar um novo código para a família
+                $novoCodigo =$familia->newInvitationCode();
+                if ($novoCodigo === null) {
+                    Yii::$app->session->setFlash('error', 'Não foi possível neste momento. Tenta novamente mais tarde.');
+                    return $this->redirect(['site/index']);
+                }
+
+                // Criar a associação na tabela membro_familia
+                $membro = new MembroFamilia();
+                $membro->id_user = Yii::$app->user->id;
+                $membro->id_familia = $familia->id;
+
+                if ($membro->save()) {
+                    Yii::$app->session->setFlash('success', 'Entrou na família com sucesso!');
+                    return $this->redirect(['site/index']);
+                } else {
+                    Yii::$app->session->setFlash('error', 'Não foi possível entrar na família.');
+                }
+            } else {
+                Yii::$app->session->setFlash('error', 'Nenhuma família ativa associada a este código.');
+            }
+        } else {
+            Yii::$app->session->setFlash('error', 'Código de família inválido.');
+        }
+    }
+
+    return $this->render('juntar', ['model' => $model]);
+}
 
     public function actionDelete()
     {

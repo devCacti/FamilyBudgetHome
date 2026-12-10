@@ -8,6 +8,6 @@ $this->title = 'Configurar Família';
     
     <div class="mt-4">
         <?= Html::a('Criar Nova Família', ['familia/create'], ['class' => 'btn btn-primary btn-lg me-2']) ?>
-        <?= Html::a('Tenho um Código de Convite', ['familia/juntar'], ['class' => 'btn btn-outline-secondary btn-lg']) ?>
+        <?= Html::a('Tenho um Código de Convite', ['familia/join'], ['class' => 'btn btn-outline-secondary btn-lg']) ?>
     </div>
 </div>
