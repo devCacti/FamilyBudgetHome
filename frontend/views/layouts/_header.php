@@ -8,8 +8,6 @@ use yii\bootstrap5\Nav;
 use yii\bootstrap5\NavBar;
 use yii\helpers\Html;
 
-$hasFamily = !Yii::$app->user->isGuest && !Yii::$app->user->can("pending");
-
 $items = [
     // Secções do Template:
     [
@@ -102,7 +100,7 @@ $items = [
         [
             'brandOptions' => ['class' => 'fbh-brand', 'aria-label' => 'Family Budget Home, início'],
             'brandLabel' => '<span class="fbh-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/><path d="M8 10h.01M16 10h.01"/></svg></span><span class="fbh-brand-copy"><strong>FAMILY<span>/</span>HOME</strong><small>FINANÇAS EM FAMÍLIA</small></span>',
-            'brandUrl' => Yii::$app->homeUrl,
+            'brandUrl' => $hasFamily ? Yii::$app->homeUrl : null,
             'options' => ['class' => 'fbh-sidebar', 'tag' => 'aside'],
             'collapseOptions' => false,
             'renderInnerContainer' => false,

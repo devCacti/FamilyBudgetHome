@@ -10,6 +10,8 @@ use yii\bootstrap5\Breadcrumbs;
 use yii\helpers\Html;
 
 $this->render('_head');
+
+$hasFamily = !Yii::$app->user->isGuest && !Yii::$app->user->can("pending")
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
@@ -21,10 +23,13 @@ $this->render('_head');
 <body class="h-100 <?= Html::encode($this->params['bodyClass'] ?? 'fbh-theme--dark') ?>">
 <?php $this->beginBody() ?>
 
-<?= $this->render('_header') ?>
+<?= $this->render('_header', ["hasFamily" => $hasFamily]) ?>
 
 <main id="main" class="fbh-main" role="main">
-    <?= $this->render('_topbar') ?>
+	<?php if ($hasFamily): ?>
+		<?= $this->render('_topbar') ?>
+	<?php endif; ?>
+
     <div class="fbh-content">
 
         <?php if (!empty($this->params['breadcrumbs'])): ?>
