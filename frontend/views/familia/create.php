@@ -5,14 +5,12 @@ use yii\widgets\ActiveForm;
 
 /** @var yii\web\View $this */
 /** @var common\models\Familia $model */
-
-$this->title = 'Criar Família';
 ?>
 
-<div class="familia-create container py-4">
-    <h1><?= Html::encode($this->title) ?></h1>
+<div class="familia-create">
+    <h2>Criar Nova Família</h2>
 
-    <?php $form = ActiveForm::begin(); ?>
+    <?php $form = ActiveForm::begin(['action' => ['familia/create']]); ?>
 
         <?= $form->field($model, 'nome')->textInput(['maxlength' => true, 'placeholder' => 'Nome da família']) ?>
 

@@ -5,6 +5,7 @@ namespace frontend\controllers;
 use Yii;
 use yii\web\Controller;
 use yii\filters\AccessControl;
+use common\components\FamiliaRole;
 use common\models\Familia;
 use common\models\Codigo;
 use common\models\User;
@@ -20,7 +21,7 @@ class FamiliaController extends Controller
                 'class' => AccessControl::class,
                 'rules' => [
                     [
-                        'actions' => ['create', 'join', 'delete'],
+                        'actions' => ['create', 'join', 'delete', 'escolher'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -31,6 +32,10 @@ class FamiliaController extends Controller
 
     public function actionCreate()
     {
+        if (!$this->request->isPost) {
+            return $this->redirect(['escolher']);
+        }
+
         $familia = new Familia();
 
         if ($this->request->isPost && $familia->load($this->request->post())) {
@@ -57,17 +62,19 @@ class FamiliaController extends Controller
             }
         }
 
-        return $this->render('create', ['model' => $familia]);  
+        return $this->render('escolher', ['model' => $familia, 'codigo' => '']);
     }
 
     //Entrar numa familia
     public function actionJoin()
-{
-    $model = new Familia();
+    {
+        if (!$this->request->isPost) {
+            return $this->redirect(['escolher']);
+        }
 
-    if ($this->request->isPost) {
-        $post = $this->request->post('Familia');
-        $textoCodigo = trim($post['id_codigo'] ?? $this->request->post('codigo') ?? '');
+        $model = new Familia();
+        $post = $this->request->post('Familia', []);
+        $textoCodigo = trim($post['id_codigo'] ?? $this->request->post('codigo', ''));
 
         // Procurar o código na tabela 'codigo'
         $codigoRegisto = Codigo::findOne(['codigo' => $textoCodigo]);
@@ -80,14 +87,13 @@ class FamiliaController extends Controller
             ]);
 
             if ($familia) {
-                
                 if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
                     Yii::$app->session->setFlash('error', 'Já fazes parte de outra família ativa. Não podes entrar em mais do que uma.');
-                    return  $this->redirect(['site/index']);// Redirecionar de volta para a página de juntar-se à família
+                    return $this->redirect(['site/index']);
                 }
 
                 // Gerar um novo código para a família
-                $novoCodigo =$familia->newInvitationCode();
+                $novoCodigo = $familia->newInvitationCode();
                 if ($novoCodigo === null) {
                     Yii::$app->session->setFlash('error', 'Não foi possível neste momento. Tenta novamente mais tarde.');
                     return $this->redirect(['site/index']);
@@ -101,19 +107,18 @@ class FamiliaController extends Controller
                 if ($membro->save()) {
                     Yii::$app->session->setFlash('success', 'Entrou na família com sucesso!');
                     return $this->redirect(['site/index']);
-                } else {
-                    Yii::$app->session->setFlash('error', 'Não foi possível entrar na família.');
                 }
+
+                Yii::$app->session->setFlash('error', 'Não foi possível entrar na família.');
             } else {
                 Yii::$app->session->setFlash('error', 'Nenhuma família ativa associada a este código.');
             }
         } else {
             Yii::$app->session->setFlash('error', 'Código de família inválido.');
         }
-    }
 
-    return $this->render('juntar', ['model' => $model]);
-}
+        return $this->render('escolher', ['model' => $model, 'codigo' => $textoCodigo]);
+    }
 
     public function actionDelete()
     {
@@ -143,5 +148,13 @@ class FamiliaController extends Controller
         }
 
         return $this->render('delete', ['model' => $model]);
+    }
+
+    public function actionEscolher()
+    {
+        return $this->render('escolher', [
+            'model' => new Familia(),
+            'codigo' => '',
+        ]);
     }
 }
