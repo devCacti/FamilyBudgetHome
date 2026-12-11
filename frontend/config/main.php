@@ -51,12 +51,6 @@ return [
         'class' => \yii\filters\AccessControl::class,
 		'except' => ['familia/*'],
         'rules' => [
-			[
-                'controllers' => ['familia'],
-                'actions' => ['create'],
-                'allow' => true,
-                'roles' => ['createFamily'],
-            ],
             [
                 'controllers' => ['site'],
                 'actions' => ['login', 'signup', 'error'],

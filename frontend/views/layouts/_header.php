@@ -20,35 +20,35 @@ $items = [
     [
         'id' => 'orcamento',
         'label' => '<span class="fbh-icon" aria-hidden="true">▤</span><span>Orçamento</span>',
-        'url' => '#orcamento',
+        'url' => ['/orcamento/index'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
 		'visible' => $hasFamily
     ],
     [
         'id' => 'rendimentos',
         'label' => '<span class="fbh-icon" aria-hidden="true">↗</span><span>Rendimentos</span>',
-        'url' => '#rendimentos',
+        'url' => ['/rendimentos/index'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
 		'visible' => $hasFamily
     ],
     [
         'id' => 'bolsas',
         'label' => '<span class="fbh-icon" aria-hidden="true">◉</span><span>Bolsas</span>',
-        'url' => '#bolsas',
+        'url' => ['/bolsas/index'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
 		'visible' => $hasFamily
     ],
     [
         'id' => 'despesas',
         'label' => '<span class="fbh-icon" aria-hidden="true">↙</span><span>Despesas</span>',
-        'url' => '#despesas',
+        'url' => ['/despesas/index'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
 		'visible' => $hasFamily
     ],
     [
         'id' => 'membros',
         'label' => '<span class="fbh-icon" aria-hidden="true">♧</span><span>Membros</span>',
-        'url' => '#membros',
+        'url' => ['/membros/index'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
 		'visible' => $hasFamily
     ],
