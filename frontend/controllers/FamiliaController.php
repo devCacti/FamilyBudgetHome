@@ -152,6 +152,15 @@ class FamiliaController extends Controller
 
     public function actionEscolher()
     {
+        // Impedir que um utilizador que já faz parte de uma família ativa aceda a esta página
+        if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
+            Yii::$app->session->setFlash(
+                'error',
+                'Não pode aceder a esta página porque já faz parte de uma família.'
+            );
+            return $this->redirect(['site/index']);
+        }
+
         return $this->render('escolher', [
             'model' => new Familia(),
             'codigo' => '',
