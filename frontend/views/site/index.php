@@ -47,7 +47,7 @@ $chartBars = [
     </div>
     <?= Html::a(
         '<span aria-hidden="true">＋</span> NOVA DESPESA',
-        'despesas/index',
+        ['/despesas/index'],
         ['class' => 'fbh-button fbh-button--primary', 'encode' => false],
     ) ?>
 </section>
@@ -114,7 +114,7 @@ $chartBars = [
     <article class="fbh-panel fbh-budget-panel" id="bolsas">
         <div class="fbh-panel-header">
             <div><span class="fbh-panel-kicker">PLANO DE OUTUBRO</span><h2>Orçamento em curso</h2></div>
-            <?= Html::a('DETALHES ↗', 'bolsas/index', ['class' => 'fbh-text-link']) ?>
+            <?= Html::a('DETALHES ↗', ['/bolsas/index'], ['class' => 'fbh-text-link']) ?>
         </div>
         <div class="fbh-budget-total"><strong>804,40 €</strong><span> / 1 500,00 €</span></div>
         <div class="fbh-budget-progress"><span style="width:54%"></span></div>
@@ -135,7 +135,7 @@ $chartBars = [
     <article class="fbh-panel fbh-transactions-panel" id="despesas">
         <div class="fbh-panel-header">
             <div><span class="fbh-panel-kicker">MOVIMENTOS</span><h2>Despesas recentes</h2></div>
-            <?= Html::a('VER TUDO ↗', 'despesas/index', ['class' => 'fbh-text-link']) ?>
+            <?= Html::a('VER TUDO ↗', ['/despesas/index'], ['class' => 'fbh-text-link']) ?>
         </div>
         <div class="fbh-table-wrap">
             <table class="fbh-table">
@@ -160,7 +160,7 @@ $chartBars = [
     <article class="fbh-panel fbh-family-panel" id="membros">
         <div class="fbh-panel-header">
             <div><span class="fbh-panel-kicker">A EQUIPA</span><h2>Família Ferreira</h2></div>
-            <?= Html::a('＋', 'membros/index', ['class' => 'fbh-add-member', 'aria-label' => 'Adicionar membro']) ?>
+            <?= Html::a('＋', ['/membros/index'], ['class' => 'fbh-add-member', 'aria-label' => 'Adicionar membro']) ?>
         </div>
         <div class="fbh-member-list">
             <?php foreach ($members as $member): ?>

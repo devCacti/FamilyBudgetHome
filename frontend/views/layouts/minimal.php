@@ -11,6 +11,7 @@ use yii\helpers\Html;
 
 $this->render('_head');
 
+// Verificar se o utilizador já está em uma familia ou não
 $hasFamily = !Yii::$app->user->isGuest && !Yii::$app->user->can("pending")
 ?>
 <?php $this->beginPage() ?>
