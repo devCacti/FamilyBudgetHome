@@ -113,7 +113,7 @@ class SiteController extends Controller
 				return $this->redirect(['familia/create']);
 			}
 
-            return $this->goBack();
+            return $this->goHome();
         }
 
         $model->password = '';

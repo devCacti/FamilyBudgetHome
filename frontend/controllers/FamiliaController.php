@@ -17,8 +17,13 @@ class FamiliaController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+					[
+						'actions' => ['create'],
+						'allow' => true,
+						'roles' => ['createFamily'],
+					],
                     [
-                        'actions' => ['create', 'delete'],
+                        'actions' => ['delete'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],

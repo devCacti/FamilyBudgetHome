@@ -49,17 +49,18 @@ return [
     'params' => $params,
     'as access' => [
         'class' => \yii\filters\AccessControl::class,
+		'except' => ['familia/*'],
         'rules' => [
-            [
-                'controllers' => ['site'],
-                'actions' => ['login', 'signup', 'error'],
-                'allow' => true,
-            ],
 			[
                 'controllers' => ['familia'],
                 'actions' => ['create'],
                 'allow' => true,
-                'roles' => ['@'],
+                'roles' => ['createFamily'],
+            ],
+            [
+                'controllers' => ['site'],
+                'actions' => ['login', 'signup', 'error'],
+                'allow' => true,
             ],
             [
                 'controllers' => ['site'],
