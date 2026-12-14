@@ -44,7 +44,7 @@ class FamiliaController extends Controller
             $familia->owner_id = Yii::$app->user->id;
 
             if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
-                Yii::$app->session->setFlash('error', 'Já fazes parte de outra família ativa. Não podes criar uma nova.');
+                Yii::$app->session->setFlash('error', 'Já faz parte de outra família ativa. Não pode criar uma nova.');
                 return $this->redirect(['site/index']);
             }
 
@@ -88,14 +88,14 @@ class FamiliaController extends Controller
 
             if ($familia) {
                 if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
-                    Yii::$app->session->setFlash('error', 'Já fazes parte de outra família ativa. Não podes entrar em mais do que uma.');
+                    Yii::$app->session->setFlash('error', 'Já faz parte de outra família ativa. Não pode entrar em mais do que uma.');
                     return $this->redirect(['site/index']);
                 }
 
                 // Gerar um novo código para a família
                 $novoCodigo = $familia->newInvitationCode();
                 if ($novoCodigo === null) {
-                    Yii::$app->session->setFlash('error', 'Não foi possível neste momento. Tenta novamente mais tarde.');
+                    Yii::$app->session->setFlash('error', 'Não foi possível neste momento. Tente novamente mais tarde.');
                     return $this->redirect(['site/index']);
                 }
 
