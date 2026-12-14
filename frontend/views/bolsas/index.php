@@ -1,5 +1,8 @@
 <?php
 /** @var yii\web\View $this */
+
+
+$this->title = 'Família | Bolsas';
 ?>
 <h1>bolsas/index</h1>
 

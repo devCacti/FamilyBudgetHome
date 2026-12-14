@@ -53,7 +53,7 @@ return [
         'rules' => [
             [
                 'controllers' => ['site'],
-                'actions' => ['login', 'signup', 'error'],
+                'actions' => ['login', 'signup', 'index', 'about', 'contact', 'error'],
                 'allow' => true,
             ],
             [

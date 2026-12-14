@@ -11,6 +11,7 @@ use frontend\models\PasswordResetRequestForm;
 use frontend\models\ResendVerificationEmailForm;
 use frontend\models\ResetPasswordForm;
 use frontend\models\VerifyEmailForm;
+use Soap\Url;
 use Yii;
 use yii\base\InvalidArgumentException;
 use yii\captcha\CaptchaAction;
@@ -110,7 +111,7 @@ class SiteController extends Controller
 
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
 			if (Yii::$app->user->can("pending")) {
-				return $this->redirect(['familia/create']);
+				return $this->redirect(['familia/escolher']);
 			}
 
             return $this->goHome();
@@ -191,10 +192,11 @@ class SiteController extends Controller
             Yii::$app->params['supportEmail'],
             Yii::$app->name,
         );
+        
 
         if ($signed) {
             Yii::$app->session->setFlash('success', 'Thank you for registration. Please check your inbox for verification email.');
-            return $this->goHome();
+            return $this->redirect(['site/login']);
         }
 
         return $this->render('signup', [

@@ -11,7 +11,10 @@ use yii\helpers\Html;
 
 $this->render('_head');
 
-$hasFamily = !Yii::$app->user->isGuest && !Yii::$app->user->can("pending")
+$user = Yii::$app->user;
+$isAdmin = $user->can('admin');
+
+$hasFamily = !$user->isGuest && !$isAdmin && !$user->can('pending');
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>

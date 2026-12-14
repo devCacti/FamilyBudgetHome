@@ -1,5 +1,8 @@
 <?php
 /** @var yii\web\View $this */
+
+
+$this->title = 'Família | Orçamentos';
 ?>
 <h1>orcamento/index</h1>
 

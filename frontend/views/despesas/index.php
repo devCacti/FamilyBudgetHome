@@ -1,5 +1,8 @@
 <?php
 /** @var yii\web\View $this */
+
+
+$this->title = 'Família | Despesas';
 ?>
 <h1>despesas/index</h1>
 

@@ -8,13 +8,22 @@ use yii\bootstrap5\Nav;
 use yii\bootstrap5\NavBar;
 use yii\helpers\Html;
 
+$isPending = Yii::$app->user->can('pending');
+
 $items = [
+    // Custom
+    [
+        'label' => '<span>Criar / Juntar</span><i></i>',
+        'url' => ['/familia/escolher'],
+        'linkOptions' => ['class' => 'fbh-nav-link'],
+		'visible' => $isPending
+    ],
     // Secções do Template:
     [
         'id' => 'familia',
         'label' => '<span class="fbh-icon" aria-hidden="true">⌂</span><span>Família</span><i></i>',
-        'url' => '#familia',
-        'linkOptions' => ['class' => 'fbh-nav-link is-active'],
+        'url' => ['/familia/index'],
+        'linkOptions' => ['class' => 'fbh-nav-link'],
 		'visible' => $hasFamily
     ],
     [
@@ -57,19 +66,19 @@ $items = [
         'label' => 'Home',
         'url' => ['/site/index'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
-		'visible' => $hasFamily
+		'visible' => true
     ],
     [
         'label' => 'About',
         'url' => ['/site/about'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
-		'visible' => $hasFamily
+		'visible' => true
     ],
     [
         'label' => 'Contact',
         'url' => ['/site/contact'],
         'linkOptions' => ['class' => 'fbh-nav-link'],
-		'visible' => $hasFamily
+		'visible' => true
     ],
     [
         'label' => 'Signup',

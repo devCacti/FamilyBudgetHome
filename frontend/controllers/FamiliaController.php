@@ -23,13 +23,18 @@ class FamiliaController extends Controller
 						'roles' => ['createFamily'],
 					],
                     [
-                        'actions' => ['delete'],
+                        'actions' => ['delete', 'index'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
                 ],
             ],
         ];
+    }
+
+    public function actionIndex(): string
+    {
+        return $this->render('index');
     }
 
     public function actionCreate()
