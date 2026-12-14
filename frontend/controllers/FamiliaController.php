@@ -2,6 +2,7 @@
 
 namespace frontend\controllers;
 
+use common\components\FamiliaRole;
 use Yii;
 use yii\web\Controller;
 use yii\filters\AccessControl;
@@ -16,14 +17,24 @@ class FamiliaController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+					[
+						'actions' => ['create'],
+						'allow' => true,
+						'roles' => ['createFamily'],
+					],
                     [
-                        'actions' => ['create', 'delete'],
+                        'actions' => ['delete', 'index'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
                 ],
             ],
         ];
+    }
+
+    public function actionIndex(): string
+    {
+        return $this->render('index');
     }
 
     public function actionCreate()
@@ -37,6 +48,7 @@ class FamiliaController extends Controller
 
             // Guardar a família
             if ($model->save()) {
+                FamiliaRole::set(Yii::$app->user->id, FamiliaRole::LEADER);
                 Yii::$app->session->setFlash('success', 'Família criada com sucesso!');
                 return $this->redirect(['site/index']);
             }
