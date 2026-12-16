@@ -1,13 +1,24 @@
 <?php
-use yii\helpers\Html;
-$this->title = 'Configurar Família';
+/** @var yii\web\View $this */
+/** @var common\models\Familia $model */
+/** @var string $codigo */
+
+$this->title = 'Escolher Família';
 ?>
-<div class="familia-escolher text-center mt-5">
-    <h2>Quase lá!</h2>
-    <p>Para começares a gerir despesas e orçamentos, precisas de pertencer a uma família.</p>
-    
-    <div class="mt-4">
-        <?= Html::a('Criar Nova Família', ['familia/create'], ['class' => 'btn btn-primary btn-lg me-2']) ?>
-        <?= Html::a('Tenho um Código de Convite', ['familia/juntar'], ['class' => 'btn btn-outline-secondary btn-lg']) ?>
+<div class="familia-escolher">
+    <div class="familia-escolher__panel">
+        <header class="familia-escolher__header">
+            <h1>Como queres começar?</h1>
+            <p>Escolhe uma opção para configurares a tua família.</p>
+        </header>
+
+        <div class="familia-escolher__options">
+            <section class="familia-escolher__card">
+                <?= $this->render('create', ['model' => $model]) ?>
+            </section>
+            <section class="familia-escolher__card">
+                <?= $this->render('juntar', ['model' => $model, 'codigo' => $codigo]) ?>
+            </section>
+        </div>
     </div>
 </div>

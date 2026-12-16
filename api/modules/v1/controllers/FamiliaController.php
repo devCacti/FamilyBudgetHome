@@ -10,6 +10,7 @@ use yii\rest\Controller; // Tipo de controller para APIs REST (Usado em 'extends
 use common\models\Familia;
 use common\models\Codigo;
 use common\models\MembroFamilia;
+use common\models\User;
 use common\components\FamiliaRole;
 use yii\filters\auth\HttpBearerAuth;
 
@@ -36,6 +37,7 @@ class FamiliaController extends Controller
 
         return $behaviors;
     }
+
     /**
      * Endpoint: /api/v1/familia/create
      * 
@@ -48,14 +50,7 @@ class FamiliaController extends Controller
     {
         // Ver se o user atual já criou uma família ou se já é membro de uma família
         $userId = Yii::$app->user->id;
-        $alreadyInFamily = MembroFamilia::find()
-            ->innerJoinWith('familia')
-            ->where([
-                'membro_familia.id_user' => $userId,
-                'membro_familia.deleted_at' => null,
-                'familia.deleted_at' => null,
-            ])
-            ->exists();
+        $alreadyInFamily = MembroFamilia::isUserMemberOfAnyActiveFamily($userId);
 
         if ($alreadyInFamily) {
             Yii::$app->response->statusCode = 400; // Bad Request
@@ -154,6 +149,44 @@ class FamiliaController extends Controller
     }
 
     /**
+     * Endpoint: /api/v1/familia/my-familia
+     *
+     * Método: GET
+     *
+     * This endpoint returns the family of the authenticated user, if they are a member of any family.
+     * If the user is not a member of any family, it returns a 404 error.
+     */
+    public function actionMyFamilia()
+    {
+        $userId = Yii::$app->user->id;
+        $user = User::findOne($userId);
+        $familia = $user === null ? null : $user->familia;
+
+        if ($familia === null) {
+            $membroFamilia = MembroFamilia::findOne([
+                'id_user' => $userId,
+                'deleted_at' => null,
+            ]);
+
+            Yii::$app->response->statusCode = 404; // Not Found
+            return [
+                'message' => $membroFamilia === null
+                    ? 'O utilizador não é membro de nenhuma família.'
+                    : 'A família do utilizador não foi encontrada.',
+                'status' => 'error',
+            ];
+        }
+
+        // Retornar a família do utilizador com sucesso
+        Yii::$app->response->statusCode = 200; // OK
+        return [
+            'message' => 'Familia encontrada com sucesso.',
+            'status' => 'success',
+            'familia' => $familia->toArray([], ['owner', 'codigo']),
+        ];
+    }
+
+    /**
      * Endpoint: /backend/web/api/familia/join/{id}
      * 
      * $id: Código de convite da família que o utilizador quer entrar
@@ -181,17 +214,11 @@ class FamiliaController extends Controller
             ];
         }
 
-        // Verificar se o utilizador já é membro da família
-        $membroExistente = MembroFamilia::findOne([
-            'id_familia' => $familia->id,
-            'id_user' => Yii::$app->user->id,
-        ]);
-
-        // Se o utilizador já for membro da família, retornar um erro
-        if ($membroExistente !== null) {
+        // Impedir que o utilizador entre se já pertencer a qualquer família ativa
+        if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
             Yii::$app->response->statusCode = 400; // Bad Request
             return [
-                'message' => 'O utilizador já é membro desta família.',
+                'message' => 'O utilizador já é membro de uma família.',
                 'status' => 'error',
             ];
         }

@@ -10,9 +10,21 @@ use yii\rest\Controller; // Tipo de controller para APIs REST (Usado em 'extends
 use common\models\User;
 use common\models\SignupForm;
 use common\models\LoginForm;
+use yii\filters\auth\HttpBearerAuth;
 
 class AuthController extends Controller
 {
+    public function behaviors()
+    {
+        $behaviors = parent::behaviors();
+        $behaviors['authenticator'] = [
+            'class' => HttpBearerAuth::class,
+            'only' => ['me'],
+        ];
+
+        return $behaviors;
+    }
+
     /**
      * Endpoint: /api/v1/auth/signup
      * 
@@ -69,11 +81,7 @@ class AuthController extends Controller
                 'message' => 'Login successful.',
                 'status' => 'success',
                 'token' => $user->auth_key, // Retornar o token de autenticação
-                'user' => [ // Retornar as informações do utilizador
-                    'id' => $user->id,
-                    'username' => $user->username,
-                    'email' => $user->email,
-                ],
+                'user' => $user->toArray(['id', 'username', 'email'], ['familia']), // Retornar apenas os campos necessários
             ];
         }
 
@@ -82,6 +90,33 @@ class AuthController extends Controller
             'message' => 'Login failed.',
             'status' => 'error',
             'errors' => $model->errors,
+        ];
+    }
+
+    /**
+     * Endpoint: /api/v1/auth/me
+     * 
+     * Método: GET
+     * 
+     * Gets current user based on the provided auth token in the request header.
+     */
+    public function actionMe() {
+        $userId = Yii::$app->user->id;
+
+        if ($userId) {
+            $user = User::findOne($userId);
+            Yii::$app->response->statusCode = 200; // OK
+            return [
+                'message' => 'User authenticated.',
+                'status' => 'success',
+                'user' => $user->toArray(['id', 'username', 'email'], ['familia']), // Retornar apenas os campos necessários
+            ];
+        }
+
+        Yii::$app->response->statusCode = 401; // Unauthorized
+        return [
+            'message' => 'User not authenticated.',
+            'status' => 'error',
         ];
     }
 }

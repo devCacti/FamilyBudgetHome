@@ -24,6 +24,7 @@ use yii\web\IdentityInterface;
  * @property int $created_at
  * @property int $updated_at
  * @property string $password write-only password
+ * @property Familia|null $familia
  */
 class User extends ActiveRecord implements IdentityInterface
 {
@@ -72,8 +73,32 @@ class User extends ActiveRecord implements IdentityInterface
         return [
             'id',
             'username',
-            'email'
+            'email',
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function extraFields()
+    {
+        return [
+            'familia',
+        ];
+    }
+
+    /**
+     * Gets the user's active family.
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getFamilia()
+    {
+        return $this->hasOne(Familia::class, ['id' => 'id_familia'])
+            ->viaTable('membro_familia', ['id_user' => 'id'], function ($query) {
+                $query->andWhere(['membro_familia.deleted_at' => null]);
+            })
+            ->andWhere(['familia.deleted_at' => null]);
     }
 
     /**
