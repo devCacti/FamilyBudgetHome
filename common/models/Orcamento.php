@@ -79,4 +79,63 @@ class Orcamento extends \yii\db\ActiveRecord
         return $this->hasMany(Rendimento::class, ['id_orcamento' => 'id']);
     }
 
+
+    /**
+     * Create/Get a orcamento for each month
+     */
+    public static function getOrCreateCurrent($familiaId): Orcamento | null {
+        $mes = (int) date('n');
+        $ano = (int) date("Y");
+
+        $orcamento = self::findOne([
+            'id_familia' => $familiaId,
+            'mes' => $mes,
+            'ano' => $ano,
+            'deleted_at' => null
+        ]);
+        
+        if ($orcamento !== null) {
+            return $orcamento;
+        }
+        
+        $previous_orcamento = self::find()
+            ->where(['id_familia' => $familiaId, 'deleted_at' => null])
+            ->orderBy(['ano' => SORT_DESC, 'mes' => SORT_DESC])
+            ->one();
+        
+        $orcamento = new self();
+        $orcamento->id_familia = $familiaId;
+        $orcamento->mes = $mes;
+        $orcamento->ano = $ano;
+        
+        if (!$orcamento->save()) {
+            return null;
+        }
+        
+        if ($previous_orcamento === null) {
+            return $orcamento;
+        }
+        
+        $rendimentos = $previous_orcamento->getRendimentos()
+            ->where(["mensal" => 1, "deleted_at" => null])
+            ->all();
+        
+        foreach ($rendimentos as $r) {
+            $copy_rendimento = new Rendimento();
+            $copy_rendimento->id_orcamento = $orcamento->id;
+            $copy_rendimento->nome = $r->nome;
+            $copy_rendimento->valor = $r->valor;
+            $copy_rendimento->mensal = 1;
+            $copy_rendimento->id_rendimento_original = $r->id_rendimento_original ?? $r->id;
+            
+            $copy_rendimento->save();
+        }
+        
+        return $orcamento;
+    }
+
+    public function getTotalRendimentos(): float
+    {
+        return (float) $this->getRendimentos()->where(['deleted_at' => null])->sum('valor') ?? 0;
+    }
 }
