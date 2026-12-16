@@ -2,7 +2,6 @@
 
 namespace frontend\controllers;
 
-use common\components\FamiliaRole;
 use Yii;
 use yii\web\Controller;
 use yii\filters\AccessControl;
@@ -26,6 +25,11 @@ class FamiliaController extends Controller
 						'allow' => true,
 						'roles' => ['createFamily'],
 					],
+                    [
+                        'actions' => ['index'],
+                        'allow' => true,
+                        'roles' => ['viewFamily'],
+                    ],
                     [
                         'actions' => ['create', 'join', 'delete', 'escolher'],
                         'allow' => true,
