@@ -2,6 +2,7 @@
 
 namespace frontend\controllers;
 
+use common\components\FamiliaRole;
 use Yii;
 use yii\web\Controller;
 use yii\filters\AccessControl;
@@ -20,6 +21,11 @@ class FamiliaController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+					[
+						'actions' => ['create'],
+						'allow' => true,
+						'roles' => ['createFamily'],
+					],
                     [
                         'actions' => ['create', 'join', 'delete', 'escolher'],
                         'allow' => true,
@@ -28,6 +34,11 @@ class FamiliaController extends Controller
                 ],
             ],
         ];
+    }
+
+    public function actionIndex(): string
+    {
+        return $this->render('index');
     }
 
     public function actionCreate()
