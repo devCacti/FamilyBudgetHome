@@ -82,11 +82,15 @@ class Orcamento extends \yii\db\ActiveRecord
 
     /**
      * Create/Get a orcamento for each month
+     * 
+     * Returns a new orcamento whenever it's a new month
+     * or gets the current orcamento if exists
      */
     public static function getOrCreateCurrent($familiaId): Orcamento | null {
         $mes = (int) date('n');
         $ano = (int) date("Y");
 
+        // Verify if there is any Orcamento in the current month
         $orcamento = self::findOne([
             'id_familia' => $familiaId,
             'mes' => $mes,
@@ -98,6 +102,7 @@ class Orcamento extends \yii\db\ActiveRecord
             return $orcamento;
         }
         
+        // Get previous Orcamento
         $previous_orcamento = self::find()
             ->where(['id_familia' => $familiaId, 'deleted_at' => null])
             ->orderBy(['ano' => SORT_DESC, 'mes' => SORT_DESC])
@@ -112,14 +117,17 @@ class Orcamento extends \yii\db\ActiveRecord
             return null;
         }
         
+        // If previous Orcamento doesn't exist return a new Orcamento
         if ($previous_orcamento === null) {
             return $orcamento;
         }
         
+        // Get Rendimentos from the previous Orcamento where mensal = 1
         $rendimentos = $previous_orcamento->getRendimentos()
             ->where(["mensal" => 1, "deleted_at" => null])
             ->all();
         
+        // ICopy recurring Rendimentos from the previous month to the current month
         foreach ($rendimentos as $r) {
             $copy_rendimento = new Rendimento();
             $copy_rendimento->id_orcamento = $orcamento->id;
