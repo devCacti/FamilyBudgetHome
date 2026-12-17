@@ -74,6 +74,7 @@ class User extends ActiveRecord implements IdentityInterface
             'id',
             'username',
             'email',
+            'role',
         ];
     }
 
@@ -85,6 +86,14 @@ class User extends ActiveRecord implements IdentityInterface
         return [
             'familia',
         ];
+    }
+
+    /**
+     * Gets the user's role
+     */
+    public function loadRole(): ?string {
+        $this->role = array_key_first(Yii::$app->authManager->getRolesByUser($this->id));
+        return $this->role;
     }
 
     /**

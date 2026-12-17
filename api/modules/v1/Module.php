@@ -18,7 +18,8 @@ class Module extends \yii\base\Module
     public function init()
     {
         parent::init();
-
-        // custom initialization code goes here
+        
+        // Desativar a sessão do Yii para API REST
+        \Yii::$app->user->enableSession = false;
     }
 }
