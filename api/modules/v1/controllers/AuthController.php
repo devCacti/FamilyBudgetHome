@@ -3,6 +3,7 @@
 namespace api\modules\v1\controllers;
 
 // Incluir os modelos necessários
+use api\modules\v1\components\BearerAuth;
 use Yii;
 use yii\rest\Controller; // Tipo de controller para APIs REST (Usado em 'extends Controller')
 
@@ -10,16 +11,20 @@ use yii\rest\Controller; // Tipo de controller para APIs REST (Usado em 'extends
 use common\models\User;
 use common\models\SignupForm;
 use common\models\LoginForm;
-use yii\filters\auth\HttpBearerAuth;
 
 class AuthController extends Controller
 {
+    public ?User $user = null; // Propriedade para armazenar o utilizador autenticado
+
     public function behaviors()
     {
         $behaviors = parent::behaviors();
         $behaviors['authenticator'] = [
-            'class' => HttpBearerAuth::class,
+            'class' => BearerAuth::class,
             'only' => ['me'],
+            'auth' => function ($identity) {
+                $this->user = $identity; // Armazenar o utilizador autenticado na propriedade $user
+            },
         ];
 
         return $behaviors;
@@ -33,10 +38,10 @@ class AuthController extends Controller
     public function actionSignup()
     {
         $model = new SignupForm();
-        $model->load(Yii::$app->request->bodyParams, '');
+        $model->load($this->request->bodyParams, '');
 
-        if ($user = $model->signup(Yii::$app->mailer, Yii::$app->params['supportEmail'], Yii::$app->name)) {
-            Yii::$app->response->statusCode = 201; // Created
+        if ($user = $model->signup($this->mailer, $this->params['supportEmail'], $this->name)) {
+            $this->response->statusCode = 201; // Created
             return [
                 'message' => 'User created successfully.',
                 'status' => 'success',
@@ -45,11 +50,12 @@ class AuthController extends Controller
                     'id' => $user->id,
                     'username' => $user->username,
                     'email' => $user->email,
+                    'role' => $user->loadRole(),
                 ],
             ];
         }
 
-        Yii::$app->response->statusCode = 422; // Unprocessable Entity
+        $this->response->statusCode = 422; // Unprocessable Entity
         return [
             'message' => 'User registration failed.',
             'status' => 'error',
@@ -65,7 +71,7 @@ class AuthController extends Controller
     public function actionLogin()
     {
         $model = new LoginForm();
-        $model->load(Yii::$app->request->bodyParams, '');
+        $model->load($this->request->bodyParams, '');
 
         if ($model->validate()) {
             $user = User::findByUsername($model->username);
@@ -76,16 +82,21 @@ class AuthController extends Controller
                 $user->save(false);
             }
 
-            Yii::$app->response->statusCode = 200; // OK
+            $user->loadRole(); // Carregar a role do utilizador
+
+            $this->response->statusCode = 200; // OK
             return [
                 'message' => 'Login successful.',
                 'status' => 'success',
                 'token' => $user->auth_key, // Retornar o token de autenticação
-                'user' => $user->toArray(['id', 'username', 'email'], ['familia']), // Retornar apenas os campos necessários
+                'user' => $user->toArray(
+                    ['id', 'username', 'email', 'role'], 
+                    ['familia', 'familia.owner']
+                ), // Retornar apenas os campos necessários
             ];
         }
 
-        Yii::$app->response->statusCode = 401; // Unauthorized
+        $this->response->statusCode = 401; // Unauthorized
         return [
             'message' => 'Login failed.',
             'status' => 'error',
@@ -101,19 +112,24 @@ class AuthController extends Controller
      * Gets current user based on the provided auth token in the request header.
      */
     public function actionMe() {
-        $userId = Yii::$app->user->id;
+        $userId = $this->user->id;
 
         if ($userId) {
             $user = User::findOne($userId);
-            Yii::$app->response->statusCode = 200; // OK
+            $user->loadRole(); // Carregar a role do utilizador
+            $user->familia->owner->loadRole(); // Carregar a role do owner da família
+            $this->response->statusCode = 200; // OK
             return [
                 'message' => 'User authenticated.',
                 'status' => 'success',
-                'user' => $user->toArray(['id', 'username', 'email'], ['familia']), // Retornar apenas os campos necessários
+                'user' => $user->toArray(
+                    ['id', 'username', 'email', 'role'], 
+                    ['familia', 'familia.owner']
+                ), // Retornar apenas os campos necessários
             ];
         }
 
-        Yii::$app->response->statusCode = 401; // Unauthorized
+        $this->response->statusCode = 401; // Unauthorized
         return [
             'message' => 'User not authenticated.',
             'status' => 'error',

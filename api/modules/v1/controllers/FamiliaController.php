@@ -12,17 +12,22 @@ use common\models\Codigo;
 use common\models\MembroFamilia;
 use common\models\User;
 use common\components\FamiliaRole;
-use yii\filters\auth\HttpBearerAuth;
+use api\modules\v1\components\BearerAuth;
 
 class FamiliaController extends Controller
 {
+    public ?User $user = null; // Propriedade para armazenar o utilizador autenticado
+
     public function behaviors()
     {
         $behaviors = parent::behaviors();
 
         // Adicionar autenticação via Bearer Token
         $behaviors['authenticator'] = [
-            'class' => HttpBearerAuth::class,
+            'class' => BearerAuth::class,
+            'auth' => function ($identity) {
+                $this->user = $identity; // Armazenar o utilizador autenticado na propriedade $user
+            },
         ];
 
         // Adicionar filtro de verbos para os endpoints do controller
@@ -49,11 +54,11 @@ class FamiliaController extends Controller
     public function actionCreate()
     {
         // Ver se o user atual já criou uma família ou se já é membro de uma família
-        $userId = Yii::$app->user->id;
+        $userId = $this->user->id;
         $alreadyInFamily = MembroFamilia::isUserMemberOfAnyActiveFamily($userId);
 
         if ($alreadyInFamily) {
-            Yii::$app->response->statusCode = 400; // Bad Request
+            $this->response->statusCode = 400; // Bad Request
             return [
                 'message' => 'O utilizador já é membro de uma família.',
                 'status' => 'error',
@@ -61,10 +66,8 @@ class FamiliaController extends Controller
         }
 
         $model = new Familia();
-        $model->nome = Yii::$app->request->getBodyParam('nome'); // Obter o nome da família do corpo da requisição
-
-        // Obter o ID do usuário autenticado (owner_id)
-        $model->owner_id = Yii::$app->user->id;
+        $model->nome = $this->request->getBodyParam('nome'); // Obter o nome da família do corpo da requisição
+        $model->owner_id = $this->user->id;
 
         // Se foi possível guardar o registo da família, retornar uma resposta de sucesso
         if ($model->save()) {
@@ -72,14 +75,15 @@ class FamiliaController extends Controller
             $membroFamilia = new MembroFamilia();
 
             $membroFamilia->id_familia = $model->id; 
-            $membroFamilia->id_user = Yii::$app->user->id;
+            $membroFamilia->id_user = $this->user->id;
 
             $membroFamilia->save();
 
             // Atribuir a role de líder ao utilizador que criou a família
-            FamiliaRole::set(Yii::$app->user->id, FamiliaRole::LEADER);
+            FamiliaRole::set($this->user->id, FamiliaRole::LEADER);
+            $model->owner->loadRole(); // Carregar a role do utilizador que criou a família
             
-            Yii::$app->response->statusCode = 201; // Created
+            $this->response->statusCode = 201; // Created
 
             return [
                 'message' => 'Familia created successfully.',
@@ -90,9 +94,9 @@ class FamiliaController extends Controller
 
         // Caso não seja possível guardar o registo, retornar uma resposta 422
         // Mudar a role do utilizador para "pendente" de novo.
-        FamiliaRole::set(Yii::$app->user->id, FamiliaRole::PENDING);
+        FamiliaRole::set($this->user->id, FamiliaRole::PENDING);
 
-        Yii::$app->response->statusCode = 422; // Unprocessable Entity
+        $this->response->statusCode = 422; // Unprocessable Entity
         return [
             'message' => 'Familia creation failed.',
             'status' => 'error',
@@ -117,7 +121,7 @@ class FamiliaController extends Controller
 
         // Se um modelo não foi encontrado, retornar um erro
         if ($model === null) {
-            Yii::$app->response->statusCode = 404;
+            $this->response->statusCode = 404;
 
             return [
                 "message" => "Familia não foi encontrada",
@@ -126,8 +130,8 @@ class FamiliaController extends Controller
         }
 
         // verificar que o user atual é membro da familia que quer ver
-        if (!MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => Yii::$app->user->id])) {
-            Yii::$app->response->statusCode = 403;
+        if (!MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => $this->user->id])) {
+            $this->response->statusCode = 403;
 
             return [
                 "message" => "Não és membro desta familia",
@@ -136,11 +140,12 @@ class FamiliaController extends Controller
         }
 
         // Verificar se o utilizador é lider ou membro (Membro já sabemos que é porque passou a condição anterior)
-        $isLeader = Yii::$app->user->can("lider");
+        $isLeader = $this->user->can("lider");
+        $model->owner->loadRole(); // Carregar a role do owner da família
 
         $extraFields = $isLeader ? ['owner', 'codigo'] : ['owner'];
 
-        Yii::$app->response->statusCode = 200; // OK
+        $this->response->statusCode = 200; // OK
         return [
             "message" => "Familia encontrada com sucesso",
             "status" => "success",
@@ -158,7 +163,7 @@ class FamiliaController extends Controller
      */
     public function actionMyFamilia()
     {
-        $userId = Yii::$app->user->id;
+        $userId = $this->user->id;
         $user = User::findOne($userId);
         $familia = $user === null ? null : $user->familia;
 
@@ -168,7 +173,7 @@ class FamiliaController extends Controller
                 'deleted_at' => null,
             ]);
 
-            Yii::$app->response->statusCode = 404; // Not Found
+            $this->response->statusCode = 404; // Not Found
             return [
                 'message' => $membroFamilia === null
                     ? 'O utilizador não é membro de nenhuma família.'
@@ -177,8 +182,10 @@ class FamiliaController extends Controller
             ];
         }
 
+        $familia->owner->loadRole(); // Carregar a role do owner da família
+
         // Retornar a família do utilizador com sucesso
-        Yii::$app->response->statusCode = 200; // OK
+        $this->response->statusCode = 200; // OK
         return [
             'message' => 'Familia encontrada com sucesso.',
             'status' => 'success',
@@ -198,7 +205,7 @@ class FamiliaController extends Controller
         $codigo = Codigo::findOne(['codigo' => $id]);
 
         if ($codigo === null) {
-            Yii::$app->response->statusCode = 404; // Not Found
+            $this->response->statusCode = 404; // Not Found
             return [
                 'message' => 'Código de convite inválido.',
                 'status' => 'error',
@@ -207,7 +214,7 @@ class FamiliaController extends Controller
 
         $familia = Familia::findOne(['id_codigo' => $codigo->id, 'deleted_at' => null]);
         if ($familia === null) {
-            Yii::$app->response->statusCode = 404; // Not Found
+            $this->response->statusCode = 404; // Not Found
             return [
                 'message' => 'Familia não encontrada.',
                 'status' => 'error',
@@ -215,8 +222,8 @@ class FamiliaController extends Controller
         }
 
         // Impedir que o utilizador entre se já pertencer a qualquer família ativa
-        if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
-            Yii::$app->response->statusCode = 400; // Bad Request
+        if (MembroFamilia::isUserMemberOfAnyActiveFamily($this->user->id)) {
+            $this->response->statusCode = 400; // Bad Request
             return [
                 'message' => 'O utilizador já é membro de uma família.',
                 'status' => 'error',
@@ -228,7 +235,7 @@ class FamiliaController extends Controller
 
         // Verificar que o codigo convite é guardado com sucesso
         if (!$familia->save(false) || $codeResult === null) {
-            Yii::$app->response->statusCode = 500; // Internal Server Error
+            $this->response->statusCode = 500; // Internal Server Error
             return [
                 // Aqui não dizemos o que falhou, apenas dizemos que não deu.
                 'message' => 'Falha ao entrar na família.',
@@ -240,14 +247,16 @@ class FamiliaController extends Controller
         // Adicionar o utilizador autenticado como membro da família
         $membroFamilia = new MembroFamilia();
         $membroFamilia->id_familia = $familia->id;
-        $membroFamilia->id_user = Yii::$app->user->id;
+        $membroFamilia->id_user = $this->user->id;
 
         // Guardar o registo, caso dê, retornar uma resposta 200 OK com informação da família
         if ($membroFamilia->save()) {
-            Yii::$app->response->statusCode = 200; // OK
+            $this->response->statusCode = 200; // OK
             
             // Atribuir a role de membro ao utilizador que entrou na família
-            FamiliaRole::set(Yii::$app->user->id, FamiliaRole::MEMBER); 
+            FamiliaRole::set($this->user->id, FamiliaRole::MEMBER); 
+
+            $familia->owner->loadRole(); // Carregar a role do owner da família
             
             return [
                 'message' => 'Joined familia successfully.',
@@ -257,7 +266,7 @@ class FamiliaController extends Controller
         }
 
         // Caso não seja possível guardar o registo, retornar uma resposta 422 (Por alguma raazão não foi possível guardar o registo)
-        Yii::$app->response->statusCode = 422; // Unprocessable Entity
+        $this->response->statusCode = 422; // Unprocessable Entity
         return [
             'message' => 'Failed to join familia.',
             'status' => 'error',
@@ -280,7 +289,7 @@ class FamiliaController extends Controller
 
         // Se um modelo não foi encontrado, retornar um erro
         if ($model === null) {
-            Yii::$app->response->statusCode = 404;
+            $this->response->statusCode = 404;
 
             return [
                 "message" => "Familia não foi encontrada",
@@ -291,8 +300,8 @@ class FamiliaController extends Controller
         // verificar que o user atual é líder da família que quer atualizar
         // Tem que ter a role de "lider" para poder atualizar a família
         // Tem que ser membro da família para poder atualizar a família
-        if (!Yii::$app->user->can("editFamily") || !MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => Yii::$app->user->id])) {
-            Yii::$app->response->statusCode = 403;
+        if (!$this->user->can("editFamily") || !MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => $this->user->id])) {
+            $this->response->statusCode = 403;
 
             return [
                 "message" => "Não tens permissões para atualizar esta família",
@@ -302,11 +311,12 @@ class FamiliaController extends Controller
         }
 
         // Atualizar os campos do modelo com os dados recebidos no corpo da requisição
-        $model->load(Yii::$app->request->getBodyParams(), '');
+        $model->load($this->request->getBodyParams(), '');
 
         // Guardar as alterações no modelo
         if ($model->save()) {
-            Yii::$app->response->statusCode = 200; // OK
+            $model->owner->loadRole(); // Carregar a role do owner da família
+            $this->response->statusCode = 200; // OK
             return [
                 "message" => "Familia atualizada com sucesso",
                 "status" => "success",
@@ -314,7 +324,7 @@ class FamiliaController extends Controller
             ];
         }
 
-        Yii::$app->response->statusCode = 422; // Unprocessable Entity
+        $this->response->statusCode = 422; // Unprocessable Entity
         return [
             "message" => "Falha na atualização da familia",
             "status" => "error",
@@ -331,8 +341,8 @@ class FamiliaController extends Controller
     public function actionDelete($id)
     {
 		// Verificar se o user atual tem premissão para eliminar a familia
-		if (!Yii::$app->user->can("eliminateFamily")) {
-			Yii::$app->response->statusCode = 403;
+		if (!$this->user->can("eliminateFamily")) {
+			$this->response->statusCode = 403;
 
 			return [
 				"message" => "Não tens permissões para apagar esta família",
@@ -349,7 +359,7 @@ class FamiliaController extends Controller
 
 		// Se um modelo não foi encontrado, retornar um erro
 		if ($model === null) {
-			Yii::$app->response->statusCode = 404;
+			$this->response->statusCode = 404;
 
 			return [
 				"message" => "Familia não foi encontrada",
@@ -358,8 +368,8 @@ class FamiliaController extends Controller
 		}
 
 		// verificar que o user atual é o owner da familia que quer eliminar
-		if ($model->owner_id != Yii::$app->user->id) {
-			Yii::$app->response->statusCode = 403;
+		if ($model->owner_id != $this->user->id) {
+			$this->response->statusCode = 403;
 
 			return [
 				"message" => "Não és o dono desta familia",
@@ -370,7 +380,7 @@ class FamiliaController extends Controller
 		$model->deleted_at = time();
 
 		if (!$model->save(false)) {
-			Yii::$app->response->statusCode = 500;
+			$this->response->statusCode = 500;
 
 			return [
 				"message" => "Falha na eliminição da familia",
@@ -380,13 +390,16 @@ class FamiliaController extends Controller
 			];
 		}
 
+        $model->owner->loadRole(); // Carregar a role do owner da família
+
         // Remvover todos os membros da família e definir a role deles para "pendente"
+        // Isto inclui o owner
         $model->removeAllMembers();
 
         // Eliminar verdadeiramente a família da base de dados
         $model->delete();
 
-        Yii::$app->response->statusCode = 200; 
+        $this->response->statusCode = 200; 
         return [
             "message" => "Familia eliminada com sucesso",
             "status" => "success",
