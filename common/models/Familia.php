@@ -221,6 +221,7 @@ class Familia extends \yii\db\ActiveRecord
         parent::afterSave($insert, $changedAttributes);
         
         if ($insert) {
+            // Criar um novo orçamento depois da criação da familia
             $orcamento = new Orcamento(); 
             $orcamento->id_familia = $this->id;
             $orcamento->mes = (int) date('n');
