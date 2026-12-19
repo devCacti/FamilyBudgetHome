@@ -1,31 +1,37 @@
 <?php
 
-namespace app\models;
+namespace common\models;
+
+use common\models\User;
 
 use Yii;
 
 /**
- * This is the model class for table "orcamento".
+ * This is the model class for table "bolsa".
  *
  * @property int $id
  * @property int $id_familia
- * @property int $mes
- * @property int $ano
- * @property int|null $created_at
- * @property int|null $updated_at
+ * @property string $nome
+ * @property float $valor_alocado
+ * @property int $acesso_global
+ * @property int $created_at
+ * @property int $updated_at
  * @property int|null $deleted_at
  *
+ * @property Despesa[] $despesas
  * @property Familia $familia
- * @property Rendimento[] $rendimentos
+ * @property User[] $users
  */
-class Orcamento extends \yii\db\ActiveRecord
+class Bolsa extends \yii\db\ActiveRecord
 {
+
+
     /**
      * {@inheritdoc}
      */
     public static function tableName()
     {
-        return 'orcamento';
+        return 'bolsa';
     }
 
     /**
@@ -36,9 +42,10 @@ class Orcamento extends \yii\db\ActiveRecord
         return [
             [['deleted_at'], 'default', 'value' => null],
             [['updated_at'], 'default', 'value' => 0],
-            [['id_familia', 'mes', 'ano'], 'required'],
-            [['id_familia', 'mes', 'ano', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
-            [['id_familia', 'mes', 'ano'], 'unique', 'targetAttribute' => ['id_familia', 'mes', 'ano']],
+            [['id_familia', 'nome', 'valor_alocado'], 'required'],
+            [['id_familia', 'acesso_global', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['valor_alocado'], 'number'],
+            [['nome'], 'string', 'max' => 255],
             [['id_familia'], 'exist', 'skipOnError' => true, 'targetClass' => Familia::class, 'targetAttribute' => ['id_familia' => 'id']],
         ];
     }
@@ -51,12 +58,23 @@ class Orcamento extends \yii\db\ActiveRecord
         return [
             'id' => 'ID',
             'id_familia' => 'Id Familia',
-            'mes' => 'Mes',
-            'ano' => 'Ano',
+            'nome' => 'Nome',
+            'valor_alocado' => 'Valor Alocado',
+            'acesso_global' => 'Acesso Global',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
             'deleted_at' => 'Deleted At',
         ];
+    }
+
+    /**
+     * Gets query for [[Despesas]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getDespesas()
+    {
+        return $this->hasMany(Despesa::class, ['id_bolsa' => 'id']);
     }
 
     /**
@@ -70,13 +88,13 @@ class Orcamento extends \yii\db\ActiveRecord
     }
 
     /**
-     * Gets query for [[Rendimentos]].
+     * Gets query for [[Users]].
      *
      * @return \yii\db\ActiveQuery
      */
-    public function getRendimentos()
+    public function getUsers()
     {
-        return $this->hasMany(Rendimento::class, ['id_orcamento' => 'id']);
+        return $this->hasMany(User::class, ['id' => 'user_id'])->viaTable('bolsa_user', ['bolsa_id' => 'id']);
     }
 
 }

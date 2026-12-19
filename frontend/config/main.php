@@ -47,4 +47,25 @@ return [
         ],
     ],
     'params' => $params,
+    'as access' => [
+        'class' => \yii\filters\AccessControl::class,
+		'except' => ['familia/*'],
+        'rules' => [
+            [
+                'controllers' => ['site'],
+                'actions' => ['login', 'signup', 'index', 'about', 'contact', 'error'],
+                'allow' => true,
+            ],
+            [
+                'controllers' => ['site'],
+                'actions' => ['logout'],
+                'allow' => true,
+                'roles' => ['@'],
+            ],
+            [
+                'allow' => true,
+                'roles' => ['lider', 'member'],
+            ],
+        ],
+    ],
 ];

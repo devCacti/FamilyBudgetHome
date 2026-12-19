@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace frontend\models;
+namespace common\models;
 
+use common\components\FamiliaRole;
 use common\models\User;
 use Yii;
 use yii\base\Model;
@@ -48,7 +49,7 @@ class SignupForm extends Model
      *
      * @return bool|null whether the creating new account was successful and email was sent.
      */
-    public function signup(MailerInterface $mailer, string $supportEmail, string $appName): bool|null
+    public function signup(MailerInterface $mailer, string $supportEmail, string $appName): User|null
     {
         if (!$this->validate()) {
             return null;
@@ -75,12 +76,8 @@ class SignupForm extends Model
             }
             
             // Atribuir role padrão (pendente) ao utilizador recém-criado
-            $auth = Yii::$app->authManager;
-            $defaultRole = $auth->getRole('pending');
-            if ($defaultRole) {
-                $auth->assign($defaultRole, $user->getId());
-            }
-
+            FamiliaRole::set($user->getId(), FamiliaRole::PENDING);
+            
             $transaction->commit();
         }
         catch (\Throwable $e) {
@@ -88,7 +85,11 @@ class SignupForm extends Model
             throw $e;
         }
 
-        return $this->sendEmail($mailer, $user, $supportEmail, $appName);
+        if (!$this->sendEmail($mailer, $user, $supportEmail, $appName)) {
+            return null;
+        }
+
+        return $user;
     }
 
     /**

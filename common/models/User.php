@@ -24,6 +24,7 @@ use yii\web\IdentityInterface;
  * @property int $created_at
  * @property int $updated_at
  * @property string $password write-only password
+ * @property Familia|null $familia
  */
 class User extends ActiveRecord implements IdentityInterface
 {
@@ -67,6 +68,51 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
+    public function fields()
+    {
+        return [
+            'id',
+            'username',
+            'email',
+            'role',
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function extraFields()
+    {
+        return [
+            'familia',
+        ];
+    }
+
+    /**
+     * Gets the user's role
+     */
+    public function loadRole(): ?string {
+        $this->role = array_key_first(Yii::$app->authManager->getRolesByUser($this->id));
+        return $this->role;
+    }
+
+    /**
+     * Gets the user's active family.
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getFamilia()
+    {
+        return $this->hasOne(Familia::class, ['id' => 'id_familia'])
+            ->viaTable('membro_familia', ['id_user' => 'id'], function ($query) {
+                $query->andWhere(['membro_familia.deleted_at' => null]);
+            })
+            ->andWhere(['familia.deleted_at' => null]);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public static function findIdentity($id): User|null
     {
         return static::findOne(['id' => $id, 'status' => self::STATUS_ACTIVE]);
@@ -75,9 +121,13 @@ class User extends ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
-    public static function findIdentityByAccessToken($token, $type = null): never
+    public static function findIdentityByAccessToken($token, $type = null)
     {
-        throw new NotSupportedException('"findIdentityByAccessToken" is not implemented.');
+        // Alteração da função de forma a que o token de acesso seja suportado
+        return static::findOne([
+            'auth_key' => $token, 
+            'status' => self::STATUS_ACTIVE
+        ]);
     }
 
     /**
