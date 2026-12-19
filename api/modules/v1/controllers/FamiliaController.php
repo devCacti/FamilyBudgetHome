@@ -68,6 +68,7 @@ class FamiliaController extends Controller
         $model = new Familia();
         $model->nome = $this->request->getBodyParam('nome'); // Obter o nome da família do corpo da requisição
         $model->owner_id = $this->user->id;
+        $model->created_at = time();
 
         // Se foi possível guardar o registo da família, retornar uma resposta de sucesso
         if ($model->save()) {
@@ -140,7 +141,8 @@ class FamiliaController extends Controller
         }
 
         // Verificar se o utilizador é lider ou membro (Membro já sabemos que é porque passou a condição anterior)
-        $isLeader = $this->user->can("lider");
+        //! A utilização do `Yii::$app` é exclusivo para esta operação (can)
+        $isLeader = Yii::$app->authManager->checkAccess($this->user->id, "lider");
         $model->owner->loadRole(); // Carregar a role do owner da família
 
         $extraFields = $isLeader ? ['owner', 'codigo'] : ['owner'];
@@ -300,7 +302,7 @@ class FamiliaController extends Controller
         // verificar que o user atual é líder da família que quer atualizar
         // Tem que ter a role de "lider" para poder atualizar a família
         // Tem que ser membro da família para poder atualizar a família
-        if (!$this->user->can("editFamily") || !MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => $this->user->id])) {
+        if (!Yii::$app->authManager->checkAccess($this->user->id, "editFamily") || !MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => $this->user->id])) {
             $this->response->statusCode = 403;
 
             return [
@@ -341,7 +343,7 @@ class FamiliaController extends Controller
     public function actionDelete($id)
     {
 		// Verificar se o user atual tem premissão para eliminar a familia
-		if (!$this->user->can("eliminateFamily")) {
+		if (!Yii::$app->authManager->checkAccess($this->user->id, "eliminateFamily")) {
 			$this->response->statusCode = 403;
 
 			return [
