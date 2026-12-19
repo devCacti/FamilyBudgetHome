@@ -79,4 +79,63 @@ class Orcamento extends \yii\db\ActiveRecord
         return $this->hasMany(Rendimento::class, ['id_orcamento' => 'id']);
     }
 
+    /**
+     * Gets the orcamento for the current month, or null if none exists yet
+     */
+    public static function getCurrent(int $familiaId): Orcamento | null
+    {
+        return self::findOne([
+            'id_familia' => $familiaId,
+            'mes' => (int) date('n'),
+            'ano' => (int) date('Y'),
+            'deleted_at' => null,
+        ]);
+    }
+
+    /**
+     * Creates a new orcamento for the current month and copies recurring rendimentos
+     * from the most recent previous orcamento, if one exists
+     */
+    public static function createCurrent(int $familiaId): ?self
+    {
+        $previousOrcamento = self::find()
+            ->where(['id_familia' => $familiaId, 'deleted_at' => null])
+            ->orderBy(['ano' => SORT_DESC, 'mes' => SORT_DESC])
+            ->one();
+
+        $orcamento = new self();
+        $orcamento->id_familia = $familiaId;
+        $orcamento->mes = (int) date('n');
+        $orcamento->ano = (int) date('Y');
+
+        if (!$orcamento->save()) {
+            return null;
+        }
+
+        if ($previousOrcamento === null) {
+            return $orcamento;
+        }
+
+        $rendimentos = $previousOrcamento->getRendimentos()
+            ->where(['mensal' => 1, 'deleted_at' => null])
+            ->all();
+
+        foreach ($rendimentos as $r) {
+            $copyRendimento = new Rendimento();
+            $copyRendimento->id_orcamento = $orcamento->id;
+            $copyRendimento->nome = $r->nome;
+            $copyRendimento->valor = $r->valor;
+            $copyRendimento->mensal = 1;
+            $copyRendimento->id_rendimento_original = $r->id_rendimento_original ?? $r->id;
+
+            $copyRendimento->save();
+        }
+
+        return $orcamento;
+    }
+
+    public function getTotalRendimentos(): float
+    {
+        return (float) $this->getRendimentos()->where(['deleted_at' => null])->sum('valor') ?? 0;
+    }
 }

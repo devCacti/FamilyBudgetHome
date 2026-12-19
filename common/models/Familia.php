@@ -216,4 +216,17 @@ class Familia extends \yii\db\ActiveRecord
             FamiliaRole::set($user->id, FamiliaRole::PENDING);
         }
     }
+    
+    public function afterSave($insert, $changedAttributes) {
+        parent::afterSave($insert, $changedAttributes);
+        
+        if ($insert) {
+            // Criar um novo orçamento depois da criação da familia
+            $orcamento = new Orcamento(); 
+            $orcamento->id_familia = $this->id;
+            $orcamento->mes = (int) date('n');
+            $orcamento->mes = (int) date('Y');
+            $orcamento->save();
+        }
+    }
 }
