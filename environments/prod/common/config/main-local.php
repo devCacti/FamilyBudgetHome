@@ -6,6 +6,7 @@ return [
             \yii\mail\MailerInterface::class => [
                 'class' => \yii\symfonymailer\Mailer::class,
                 'viewPath' => '@common/mail',
+                'useFileTransport' => true,
             ],
         ],
     ],
