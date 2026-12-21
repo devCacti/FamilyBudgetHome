@@ -23,17 +23,17 @@ class FamiliaController extends Controller
 					[
 						'actions' => ['create'],
 						'allow' => true,
-						'roles' => ['createFamily'],
+						'roles' => ['createFamily'], // Só pode criar quem tem a permissão de criar família
 					],
                     [
                         'actions' => ['index'],
                         'allow' => true,
-                        'roles' => ['viewFamily'],
+                        'roles' => ['viewFamily'], // Só pode ver quem tem a permissão de ver família
                     ],
                     [
                         'actions' => ['create', 'join', 'delete', 'escolher'],
                         'allow' => true,
-                        'roles' => ['@'],
+                        'roles' => ['@'], // Só pode aceder a estas ações se estiver autenticado
                     ],
                 ],
             ],
@@ -58,20 +58,25 @@ class FamiliaController extends Controller
             // Atribuir Owner
             $familia->owner_id = Yii::$app->user->id;
 
+            // Verificar se o utilizador já está numa família que exista
             if (MembroFamilia::isUserMemberOfAnyActiveFamily(Yii::$app->user->id)) {
+                // Dizer que não pode fazer uma nova família porque já pertence a uma
                 Yii::$app->session->setFlash('error', 'Já faz parte de outra família ativa. Não pode criar uma nova.');
                 return $this->redirect(['site/index']);
             }
 
             // Guardar a família
             if ($familia->save()) {
+                // Gerar uma nova ligação de membro_familia para o utilizador que criou a família
                 $membro = new MembroFamilia();
                 $membro->id_user = Yii::$app->user->id;
                 $membro->id_familia = $familia->id;
                 $membro->save();
 
+                // Atribuir a role de líder ao utilizador que criou a família
                 FamiliaRole::set(Yii::$app->user->id, FamiliaRole::LEADER);
 
+                // Gerar um novo código para a família
                 Yii::$app->session->setFlash('success', 'Família criada com sucesso!');
                 return $this->redirect(['site/index']);
             }
@@ -119,6 +124,9 @@ class FamiliaController extends Controller
                 $membro->id_user = Yii::$app->user->id;
                 $membro->id_familia = $familia->id;
 
+                // Atribuir a role de membro ao utilizador que entrou na família
+                FamiliaRole::set(Yii::$app->user->id, FamiliaRole::MEMBER);
+
                 if ($membro->save()) {
                     Yii::$app->session->setFlash('success', 'Entrou na família com sucesso!');
                     return $this->redirect(['site/index']);
@@ -131,6 +139,9 @@ class FamiliaController extends Controller
         } else {
             Yii::$app->session->setFlash('error', 'Código de família inválido.');
         }
+
+        // Dar Reset à role do utilizador para PENDING caso não seja possível entrar na família
+        FamiliaRole::set(Yii::$app->user->id, FamiliaRole::PENDING);
 
         return $this->render('escolher', ['model' => $model, 'codigo' => $textoCodigo]);
     }
@@ -151,17 +162,23 @@ class FamiliaController extends Controller
             throw new NotFoundHttpException('Familia não encontrada');
         }
 
+        // Caso o pedido seja POST
         if ($this->request->isPost) {
+            // Dizer o tempo que foi eliminada
 			$model->deleted_at = time();
 
+            // Tentar guardar (sem check de validação)
             if ($model->save(false)) {
+                // Deu? Top
                 Yii::$app->session->setFlash('success', 'Família eliminada com sucesso!');
                 return $this->redirect(['site/index']);
             }
 
+            // Não deu? Mostra erro
 			Yii::$app->session->setFlash('error', 'Não foi possível eliminar a família.');
         }
 
+        // Mostrar a página de eliminação
         return $this->render('delete', ['model' => $model]);
     }
 

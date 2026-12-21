@@ -40,7 +40,7 @@ class AuthController extends Controller
         $model = new SignupForm();
         $model->load($this->request->bodyParams, '');
 
-        if ($user = $model->signup($this->mailer, $this->params['supportEmail'], $this->name)) {
+        if ($user = $model->signup(Yii::$app->mailer, Yii::$app->params['supportEmail'], Yii::$app->name)) {
             $this->response->statusCode = 201; // Created
             return [
                 'message' => 'User created successfully.',
