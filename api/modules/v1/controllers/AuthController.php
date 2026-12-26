@@ -30,6 +30,16 @@ class AuthController extends Controller
         return $behaviors;
     }
 
+    protected function verbs()
+    {
+        $verbs = parent::verbs();
+        // Configurar os métodos para só aceitarem X
+        $verbs['login'] = ['POST'];
+        $verbs['signup'] = ['POST'];
+        $verbs['me'] = ['GET'];
+        return $verbs;
+    }
+
     /**
      * Endpoint: /api/v1/auth/signup
      * 
