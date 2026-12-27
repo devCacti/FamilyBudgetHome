@@ -59,6 +59,31 @@ class Orcamento extends \yii\db\ActiveRecord
         ];
     }
 
+    public function fields()
+    {
+        // Verificar se o campo deleted_at é nulo antes de retornar os campos
+        if ($this->deleted_at === null) {
+            return [
+                'id',
+                'id_familia',
+                'mes',
+                'ano',
+                'created_at',
+                'updated_at'
+            ];
+        }
+
+        return [
+            'id',
+            'id_familia',
+            'mes',
+            'ano',
+            'created_at',
+            'updated_at',
+            'deleted_at'
+        ];
+    }
+
     /**
      * Gets query for [[Familia]].
      *
@@ -67,6 +92,66 @@ class Orcamento extends \yii\db\ActiveRecord
     public function getFamilia()
     {
         return $this->hasOne(Familia::class, ['id' => 'id_familia']);
+    }
+
+    /**
+     * Gets the orcamento by its ID.
+     *
+     * @param int $orcamentoId
+     * @return Orcamento | null
+     */
+    public static function getOrcamentoById(int $orcamentoId): Orcamento | null
+    {
+        return self::findOne([
+            'id' => $orcamentoId,
+            'deleted_at' => null,
+        ]);
+    }
+
+    public static function getOrcamentoByIdAndFamilyId(int $orcamentoId, int $familiaId): Orcamento | null
+    {
+        return self::findOne([
+            'id' => $orcamentoId,
+            'id_familia' => $familiaId,
+            'deleted_at' => null,
+        ]);
+    }
+
+    /**
+     * Checks if the orcamento belongs to the given family.
+     *
+     * @param Orcamento $orcamento
+     * @param int $familiaId
+     * @return bool
+     */
+    public static function isOrcamentoBelongsToFamily(Orcamento $orcamento, int $familiaId): bool
+    {
+        return $orcamento->id_familia === $familiaId;
+    }
+
+    /**
+     * Checks if an orcamento exists for the given family, month, and year.
+     *
+     * @param int $familiaId
+     * @param int $mes
+     * @param int $ano
+     * @return bool
+     */
+    public static function isThisMonthYearExists(int $familiaId, int $mes, int $ano): bool
+    {
+        return self::find()
+            ->where(['id_familia' => $familiaId, 'mes' => $mes, 'ano' => $ano, 'deleted_at' => null])
+            ->exists();
+    }
+
+    public static function createOrcamento(int $familiaId, int $mes, int $ano): Orcamento
+    {
+        $orcamento = new self();
+        $orcamento->id_familia = $familiaId;
+        $orcamento->mes = $mes;
+        $orcamento->ano = $ano;
+
+        return $orcamento;
     }
 
     /**

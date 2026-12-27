@@ -27,4 +27,16 @@ class FamiliaRole
             $auth->assign($role, $userId);
         }
     }
+
+    public static function get(int $userId): ?string {
+        $auth = Yii::$app->authManager;
+
+        foreach ([self::PENDING, self::MEMBER, self::LEADER] as $name) {
+            if ($auth->getAssignment($name, $userId) !== null) {
+                return $name;
+            }
+        }
+
+        return null; // Se o utilizador não tiver nenhum papel atribuído
+    }
 }

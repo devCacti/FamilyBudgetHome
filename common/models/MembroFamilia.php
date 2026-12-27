@@ -40,6 +40,17 @@ class MembroFamilia extends \yii\db\ActiveRecord
             ->exists();
     }
 
+    public static function isUserMemberOfFamily(int $userId, int $familyId): bool
+    {
+        return static::find()
+            ->where([
+                'id_user' => $userId,
+                'id_familia' => $familyId,
+                'deleted_at' => null,
+            ])
+            ->exists();
+    }
+
     /**
      * {@inheritdoc}
      */

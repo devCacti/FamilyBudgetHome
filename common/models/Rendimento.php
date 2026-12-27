@@ -83,7 +83,8 @@ class Rendimento extends \yii\db\ActiveRecord
      */
     public function getRendimentoOriginal()
     {
-        return $this->hasOne(Rendimento::class, ['id' => 'id_rendimento_original']);
+        return $this->hasOne(Rendimento::class, ['id' => 'id_rendimento_original'])
+            ->andWhere(['deleted_at' => null]);
     }
 
     /**
@@ -93,7 +94,8 @@ class Rendimento extends \yii\db\ActiveRecord
      */
     public function getRendimentos()
     {
-        return $this->hasMany(Rendimento::class, ['id_rendimento_original' => 'id']);
+        return $this->hasMany(Rendimento::class, ['id_rendimento_original' => 'id'])
+            ->andWhere(['deleted_at' => null]);
     }
 
 }

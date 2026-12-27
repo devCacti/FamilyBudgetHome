@@ -30,17 +30,27 @@ class FamiliaController extends Controller
             },
         ];
 
-        // Adicionar filtro de verbos para os endpoints do controller
-        $behaviors['verbFilter'] = [
-            'class' => \yii\filters\VerbFilter::class,
-            'actions' => [
-                'create' => ['POST'], // Apenas permitir POST para o endpoint create
-                'join' => ['POST'], // Apenas permitir POST para o endpoint join
-                'delete' => ['DELETE'], // Apenas permitir DELETE para o endpoint delete
-            ],
-        ];
-
         return $behaviors;
+    }
+
+    /**
+     * Configura os verbos HTTP permitidos para os endpoints do controller.
+     *
+     * @return array
+     */
+    protected function verbs()
+    {
+        $verbs = parent::verbs();
+
+        // Configurar os métodos para só aceitarem X
+        $verbs['create'] = ['POST'];
+        $verbs['join'] = ['POST'];
+        $verbs['view'] = ['GET'];
+        $verbs['my-familia'] = ['GET'];
+        $verbs['update'] = ['PUT'];
+        $verbs['delete'] = ['DELETE'];
+
+        return $verbs;
     }
 
     /**

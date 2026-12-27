@@ -118,6 +118,18 @@ class Familia extends \yii\db\ActiveRecord
     // CUSTOM QUERIES
 
     /**
+     * Retorna a família com o ID fornecido, apenas se não estiver marcada como eliminada.
+     * @param mixed $id
+     * @return Familia|null
+     */
+    public static function getFamilyById($id)
+    {
+        return static::find()
+            ->where(['id' => $id, 'deleted_at' => null])
+            ->one();
+    }
+
+    /**
      * Gets query for [[Owner]].
      *
      * @return \yii\db\ActiveQuery
@@ -134,7 +146,8 @@ class Familia extends \yii\db\ActiveRecord
      */
     public function getBolsas()
     {
-        return $this->hasMany(Bolsa::class, ['id_familia' => 'id']);
+        return $this->hasMany(Bolsa::class, ['id_familia' => 'id'])
+            ->andWhere(['deleted_at' => null]);
     }
 
     /**
@@ -144,7 +157,8 @@ class Familia extends \yii\db\ActiveRecord
      */
     public function getOrcamentos()
     {
-        return $this->hasMany(Orcamento::class, ['id_familia' => 'id']);
+        return $this->hasMany(Orcamento::class, ['id_familia' => 'id'])
+            ->andWhere(['deleted_at' => null]);
     }
 
     public function getCodigo()
