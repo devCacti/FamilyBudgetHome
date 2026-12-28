@@ -9,10 +9,10 @@ use Yii;
  *
  * @property int $id
  * @property int $id_orcamento
+ * @property int|null $id_rendimento_original
  * @property string $nome
  * @property float $valor
  * @property int $mensal
- * @property int|null $id_rendimento_original
  * @property int|null $created_at
  * @property int|null $updated_at
  * @property int|null $deleted_at
@@ -56,10 +56,10 @@ class Rendimento extends \yii\db\ActiveRecord
         return [
             'id' => 'ID',
             'id_orcamento' => 'Id Orcamento',
+            'id_rendimento_original' => 'Id Rendimento Original',
             'nome' => 'Nome',
             'valor' => 'Valor',
             'mensal' => 'Mensal',
-            'id_rendimento_original' => 'Id Rendimento Original',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
             'deleted_at' => 'Deleted At',

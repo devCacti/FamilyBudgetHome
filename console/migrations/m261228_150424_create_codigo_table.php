@@ -5,7 +5,7 @@ use yii\db\Migration;
 /**
  * Handles the creation of table `{{%codigo}}`.
  */
-class m261202_154746_create_codigo_table extends Migration
+class m261228_150424_create_codigo_table extends Migration
 {
     /**
      * {@inheritdoc}
@@ -14,8 +14,11 @@ class m261202_154746_create_codigo_table extends Migration
     {
         $this->createTable('{{%codigo}}', [
             'id' => $this->primaryKey(),
-            'codigo' => $this->string(10)->notNull()->unique(),
-            'created_at' => $this->integer()->notNull()->defaultExpression('(UNIX_TIMESTAMP())'),
+            'codigo' => $this->string()->notNull(),
+            'descricao' => $this->string()->notNull(),
+            'created_at' => $this->integer()->notNull(),
+            'updated_at' => $this->integer()->notNull(),
+            'deleted_at' => $this->integer()->defaultValue(null),
         ]);
     }
 

@@ -101,7 +101,7 @@ class AuthController extends Controller
                 'token' => $user->auth_key, // Retornar o token de autenticação
                 'user' => $user->toArray(
                     ['id', 'username', 'email', 'role'], 
-                    ['familia', 'familia.owner']
+                    ['familia', 'familia.codigo']
                 ), // Retornar apenas os campos necessários
             ];
         }
@@ -134,7 +134,7 @@ class AuthController extends Controller
                 'status' => 'success',
                 'user' => $user->toArray(
                     ['id', 'username', 'email', 'role'], 
-                    ['familia', 'familia.owner']
+                    ['familia', 'familia.codigo']
                 ), // Retornar apenas os campos necessários
             ];
         }

@@ -9,7 +9,7 @@ use common\models\User;
 use common\models\MembroFamilia;
 use common\models\Bolsa;
 use common\models\Orcamento;
-use common\components\FamiliaRole;
+use common\components\Role;
 use api\modules\v1\components\BearerAuth;
 
 
@@ -80,7 +80,7 @@ class BolsaController extends Controller
         $bolsas = [];
 
         // Se o utilizador for líder da família, buscar todas as bolsas do orçamento
-        if (FamiliaRole::get($this->user->id) === FamiliaRole::LEADER) {
+        if (Role::get($this->user->id) === Role::Leader) {
             $bolsas = Bolsa::find()
                 ->where(['id_orcamento' => $orcamentoId, 'deleted_at' => null])
                 ->asArray()
@@ -121,7 +121,7 @@ class BolsaController extends Controller
         }
 
         // Ver a role do utilizador na família
-        $userRole = FamiliaRole::get($this->user->id);
+        $userRole = Role::get($this->user->id);
 
         // Obter o formulário enviado pelo utilizador
         $bolsa = new Bolsa();
@@ -179,7 +179,7 @@ class BolsaController extends Controller
         }
 
         // Ver a role do utilizador na família
-        $userRole = FamiliaRole::get($this->user->id);
+        $userRole = Role::get($this->user->id);
 
         // Todo: O utilizador pode editar qualquer bolsa se for líder, ou as que lhe foram atribuídas se for membro.
 
@@ -242,7 +242,7 @@ class BolsaController extends Controller
         }
 
         // Ver a role do utilizador na família
-        $userRole = FamiliaRole::get($this->user->id);
+        $userRole = Role::get($this->user->id);
 
         // Todo: O utilizador pode editar qualquer bolsa se for líder, ou as que lhe foram atribuídas se for membro.
 
@@ -310,10 +310,10 @@ class BolsaController extends Controller
         }
 
         // Ver a role do utilizador na família
-        $userRole = FamiliaRole::get($this->user->id);
+        $userRole = Role::get($this->user->id);
 
         // Só Líderes podem remover bolsas
-        if ($userRole !== FamiliaRole::LEADER) {
+        if ($userRole !== Role::Leader) {
             $this->response->statusCode = 403; // Forbidden
             return [
                 'message' => 'Acesso negado. Apenas líderes podem remover bolsas.',

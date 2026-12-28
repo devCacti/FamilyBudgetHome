@@ -11,15 +11,18 @@ use Yii;
  * @property int $id_familia
  * @property int $mes
  * @property int $ano
- * @property int|null $created_at
- * @property int|null $updated_at
+ * @property int $created_at
+ * @property int $updated_at
  * @property int|null $deleted_at
  *
+ * @property Bolsa[] $bolsas
  * @property Familia $familia
  * @property Rendimento[] $rendimentos
  */
 class Orcamento extends \yii\db\ActiveRecord
 {
+
+
     /**
      * {@inheritdoc}
      */
@@ -34,11 +37,10 @@ class Orcamento extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
+            [['updated_at'], 'default', 'value' => time()],
             [['deleted_at'], 'default', 'value' => null],
-            [['updated_at'], 'default', 'value' => 0],
-            [['id_familia', 'mes', 'ano'], 'required'],
+            [['id_familia', 'mes', 'ano', 'created_at', 'updated_at'], 'required'],
             [['id_familia', 'mes', 'ano', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
-            [['id_familia', 'mes', 'ano'], 'unique', 'targetAttribute' => ['id_familia', 'mes', 'ano']],
             [['id_familia'], 'exist', 'skipOnError' => true, 'targetClass' => Familia::class, 'targetAttribute' => ['id_familia' => 'id']],
         ];
     }
@@ -59,7 +61,7 @@ class Orcamento extends \yii\db\ActiveRecord
         ];
     }
 
-    public function fields()
+        public function fields()
     {
         // Verificar se o campo deleted_at é nulo antes de retornar os campos
         if ($this->deleted_at === null) {
@@ -82,16 +84,6 @@ class Orcamento extends \yii\db\ActiveRecord
             'updated_at',
             'deleted_at'
         ];
-    }
-
-    /**
-     * Gets query for [[Familia]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getFamilia()
-    {
-        return $this->hasOne(Familia::class, ['id' => 'id_familia']);
     }
 
     /**
@@ -150,31 +142,10 @@ class Orcamento extends \yii\db\ActiveRecord
         $orcamento->id_familia = $familiaId;
         $orcamento->mes = $mes;
         $orcamento->ano = $ano;
+        $orcamento->created_at = time();
+        $orcamento->updated_at = time();
 
         return $orcamento;
-    }
-
-    /**
-     * Gets query for [[Rendimentos]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getRendimentos()
-    {
-        return $this->hasMany(Rendimento::class, ['id_orcamento' => 'id']);
-    }
-
-    /**
-     * Gets the orcamento for the current month, or null if none exists yet
-     */
-    public static function getCurrent(int $familiaId): Orcamento | null
-    {
-        return self::findOne([
-            'id_familia' => $familiaId,
-            'mes' => (int) date('n'),
-            'ano' => (int) date('Y'),
-            'deleted_at' => null,
-        ]);
     }
 
     /**
@@ -219,8 +190,58 @@ class Orcamento extends \yii\db\ActiveRecord
         return $orcamento;
     }
 
+    /**
+     * Gets the orcamento for the current month, or null if none exists yet
+     */
+    public static function getCurrent(int $familiaId): Orcamento | null
+    {
+        return self::findOne([
+            'id_familia' => $familiaId,
+            'mes' => (int) date('n'),
+            'ano' => (int) date('Y'),
+            'deleted_at' => null,
+        ]);
+    }
+
+    /**
+     * Gets the total value of all rendimentos for this orcamento.
+     *
+     * @return float
+     */
     public function getTotalRendimentos(): float
     {
         return (float) $this->getRendimentos()->where(['deleted_at' => null])->sum('valor') ?? 0;
     }
+
+    /**
+     * Gets query for [[Bolsas]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getBolsas()
+    {
+        return $this->hasMany(Bolsa::class, ['id_orcamento' => 'id']);
+    }
+
+    /**
+     * Gets query for [[Familia]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getFamilia()
+    {
+        return $this->hasOne(Familia::class, ['id' => 'id_familia']);
+    }
+
+    /**
+     * Gets query for [[Rendimentos]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getRendimentos()
+    {
+        return $this->hasMany(Rendimento::class, ['id_orcamento' => 'id'])
+            ->andWhere(['deleted_at' => null]);
+    }
+
 }

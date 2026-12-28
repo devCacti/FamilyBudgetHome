@@ -9,7 +9,10 @@ use Yii;
  *
  * @property int $id
  * @property string $codigo
+ * @property string $descricao
  * @property int $created_at
+ * @property int $updated_at
+ * @property int|null $deleted_at
  *
  * @property Convite[] $convites
  * @property Familia[] $familias
@@ -32,11 +35,10 @@ class Codigo extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['created_at'], 'default', 'value' => time()],
-            [['codigo'], 'required'],
-            [['created_at'], 'integer'],
-            [['codigo'], 'string', 'max' => 10],
-            [['codigo'], 'unique'],
+            [['deleted_at'], 'default', 'value' => null],
+            [['codigo', 'descricao', 'created_at', 'updated_at'], 'required'],
+            [['created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['codigo', 'descricao'], 'string', 'max' => 255],
         ];
     }
 
@@ -47,35 +49,18 @@ class Codigo extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'codigo' => 'Código',
+            'codigo' => 'Codigo',
+            'descricao' => 'Descricao',
             'created_at' => 'Created At',
+            'updated_at' => 'Updated At',
+            'deleted_at' => 'Deleted At',
         ];
-    }
-
-    /**
-     * Gets query for [[Convites]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getConvites()
-    {
-        return $this->hasMany(Convite::class, ['id_codigo' => 'id']);
-    }
-
-    /**
-     * Gets query for [[Familias]].
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getFamilias()
-    {
-        return $this->hasMany(Familia::class, ['id_codigo' => 'id']);
     }
 
     /**
      * Generates and stores a unique code in the 'codigo' table.
      *
-     * @return Codigo|null The generated unique code, null if failed.
+     * @return Codigo The generated unique code, null if failed.
      */
     public static function generateUniqueCode()
     {
@@ -87,12 +72,38 @@ class Codigo extends \yii\db\ActiveRecord
         // Create a new Codigo model and save the generated code
         $codigoModel = new self();
         $codigoModel->codigo = $code;
+        $codigoModel->descricao = 'Código gerado automaticamente';
         $codigoModel->created_at = time();
+        $codigoModel->updated_at = time();
+        $codigoModel->deleted_at = null;
         
         if ($codigoModel->save()) {
             return $codigoModel;
         }
-
-        return null; // Return null if saving the code failed
+        
+        throw new \Exception('Failed to save the generated code.');
     }
+
+    /**
+     * Gets query for [[Convites]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getConvites()
+    {
+        return $this->hasMany(Convite::class, ['id_codigo' => 'id'])
+            ->andWhere(['deleted_at' => null]); // Only include active convites
+    }
+
+    /**
+     * Gets query for [[Familias]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getFamilias()
+    {
+        return $this->hasMany(Familia::class, ['id_codigo' => 'id'])
+            ->andWhere(['deleted_at' => null]); // Only include active familias
+    }
+
 }

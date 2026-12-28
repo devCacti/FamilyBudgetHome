@@ -11,7 +11,8 @@ use common\models\Familia;
 use common\models\Codigo;
 use common\models\MembroFamilia;
 use common\models\User;
-use common\components\FamiliaRole;
+use common\components\Role;
+use common\components\Table;
 use api\modules\v1\components\BearerAuth;
 
 class FamiliaController extends Controller
@@ -49,6 +50,7 @@ class FamiliaController extends Controller
         $verbs['my-familia'] = ['GET'];
         $verbs['update'] = ['PUT'];
         $verbs['delete'] = ['DELETE'];
+        $verbs['leave'] = ['DELETE'];
 
         return $verbs;
     }
@@ -63,55 +65,51 @@ class FamiliaController extends Controller
      */
     public function actionCreate()
     {
-        // Ver se o user atual já criou uma família ou se já é membro de uma família
-        $userId = $this->user->id;
-        $alreadyInFamily = MembroFamilia::isUserMemberOfAnyActiveFamily($userId);
-
-        if ($alreadyInFamily) {
-            $this->response->statusCode = 400; // Bad Request
+        // Ver se o user atual tem permissão para criar uma família
+        $createFamilyPermission = "create" . ucfirst(Table::Familia->value);
+        if (!Yii::$app->authManager->checkAccess($this->user->id, $createFamilyPermission)) {
+            $this->response->statusCode = 403; // Forbidden
             return [
-                'message' => 'O utilizador já é membro de uma família.',
+                'message' => 'O utilizador não tem permissões para criar uma família.',
                 'status' => 'error',
             ];
         }
 
-        $model = new Familia();
-        $model->nome = $this->request->getBodyParam('nome'); // Obter o nome da família do corpo da requisição
-        $model->owner_id = $this->user->id;
-        $model->created_at = time();
+        $familia = new Familia();
+        $familia->nome = $this->request->getBodyParam('nome'); // Obter o nome da família do corpo da requisição
+        $familia->created_at = time();
 
         // Se foi possível guardar o registo da família, retornar uma resposta de sucesso
-        if ($model->save()) {
+        if ($familia->save()) {
             // Adicionar o utilizador autenticado como membro da família
             $membroFamilia = new MembroFamilia();
 
-            $membroFamilia->id_familia = $model->id; 
+            $membroFamilia->id_familia = $familia->id; 
             $membroFamilia->id_user = $this->user->id;
 
             $membroFamilia->save();
 
-            // Atribuir a role de líder ao utilizador que criou a família
-            FamiliaRole::set($this->user->id, FamiliaRole::LEADER);
-            $model->owner->loadRole(); // Carregar a role do utilizador que criou a família
+            // Atribuir a role de Owner ao utilizador que criou a família
+            Role::set($this->user->id, Role::Owner);
             
             $this->response->statusCode = 201; // Created
 
             return [
                 'message' => 'Familia created successfully.',
                 'status' => 'success',
-                'familia' => $model->toArray([], ['owner', 'codigo']),
+                'familia' => $familia->toArray([], ['codigo']), // Retornar a família criada, incluindo o owner e o código de convite
             ];
         }
 
         // Caso não seja possível guardar o registo, retornar uma resposta 422
         // Mudar a role do utilizador para "pendente" de novo.
-        FamiliaRole::set($this->user->id, FamiliaRole::PENDING);
+        Role::set($this->user->id, Role::Pending);
 
         $this->response->statusCode = 422; // Unprocessable Entity
         return [
             'message' => 'Familia creation failed.',
             'status' => 'error',
-            'errors' => $model->errors,
+            'errors' => $familia->errors,
         ];
     }
 
@@ -125,13 +123,23 @@ class FamiliaController extends Controller
      */
     public function actionView($id)
     {
-        $model = Familia::findOne([
+        // Ver se o utilizador autenticado tem permissão para ver a família
+        $viewFamilyPermission = "read" . ucfirst(Table::Familia->value);
+        if (!Yii::$app->authManager->checkAccess($this->user->id, $viewFamilyPermission)) {
+            $this->response->statusCode = 403; // Forbidden
+            return [
+                'message' => 'O utilizador não tem permissões para ver a família.',
+                'status' => 'error',
+            ];
+        }
+
+        $familia = Familia::findOne([
             'id' => $id,
             'deleted_at' => null,
         ]);
 
         // Se um modelo não foi encontrado, retornar um erro
-        if ($model === null) {
+        if ($familia === null) {
             $this->response->statusCode = 404;
 
             return [
@@ -141,7 +149,7 @@ class FamiliaController extends Controller
         }
 
         // verificar que o user atual é membro da familia que quer ver
-        if (!MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => $this->user->id])) {
+        if (!MembroFamilia::findOne(['id_familia' => $familia->id, 'id_user' => $this->user->id])) {
             $this->response->statusCode = 403;
 
             return [
@@ -152,16 +160,15 @@ class FamiliaController extends Controller
 
         // Verificar se o utilizador é lider ou membro (Membro já sabemos que é porque passou a condição anterior)
         //! A utilização do `Yii::$app` é exclusivo para esta operação (can)
-        $isLeader = Yii::$app->authManager->checkAccess($this->user->id, "lider");
-        $model->owner->loadRole(); // Carregar a role do owner da família
-
-        $extraFields = $isLeader ? ['owner', 'codigo'] : ['owner'];
+        $isLeader = Yii::$app->authManager->checkAccess($this->user->id, "update" . ucfirst(Table::Familia->value));
 
         $this->response->statusCode = 200; // OK
         return [
             "message" => "Familia encontrada com sucesso",
             "status" => "success",
-            "familia" => $model->toArray([], $extraFields),
+            "familia" => $isLeader
+                ? $familia->toArray([], ['codigo'])
+                : $familia
         ];
     }
 
@@ -194,19 +201,21 @@ class FamiliaController extends Controller
             ];
         }
 
-        $familia->owner->loadRole(); // Carregar a role do owner da família
+        $isLeader = Yii::$app->authManager->checkAccess($this->user->id, "update" . ucfirst(Table::Familia->value));
 
         // Retornar a família do utilizador com sucesso
         $this->response->statusCode = 200; // OK
         return [
             'message' => 'Familia encontrada com sucesso.',
             'status' => 'success',
-            'familia' => $familia->toArray([], ['owner', 'codigo']),
+            'familia' => $isLeader
+                ? $familia->toArray([], ['codigo'])
+                : $familia
         ];
     }
 
     /**
-     * Endpoint: /backend/web/api/familia/join/{id}
+     * Endpoint: /api/familia/join/{id}
      * 
      * $id: Código de convite da família que o utilizador quer entrar
      * 
@@ -214,6 +223,17 @@ class FamiliaController extends Controller
      */
     public function actionJoin($id)
     {
+        // Ver se o utilizador autenticado tem permissão para entrar numa família
+        $joinFamilyPermission = "create" . ucfirst(Table::Familia->value);
+        if (!Yii::$app->authManager->checkAccess($this->user->id, $joinFamilyPermission)) {
+            $this->response->statusCode = 403; // Forbidden
+            return [
+                'message' => 'O utilizador não tem permissões para entrar numa família.',
+                'status' => 'error',
+                'errors' => [ 'Permissões insuficientes.' ]
+            ];
+        }
+
         $codigo = Codigo::findOne(['codigo' => $id]);
 
         if ($codigo === null) {
@@ -233,15 +253,6 @@ class FamiliaController extends Controller
             ];
         }
 
-        // Impedir que o utilizador entre se já pertencer a qualquer família ativa
-        if (MembroFamilia::isUserMemberOfAnyActiveFamily($this->user->id)) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => 'O utilizador já é membro de uma família.',
-                'status' => 'error',
-            ];
-        }
-
         // Gerar um novo código de convite para a família
         $codeResult = $familia->newInvitationCode();
 
@@ -256,6 +267,43 @@ class FamiliaController extends Controller
             ];
         }
 
+        // Verificar se o utilizador já tinha registo na família (apagado ou nao)
+        $existingMember = MembroFamilia::findOne([
+            'id_familia' => $familia->id,
+            'id_user' => $this->user->id,
+        ]);
+
+        if ($existingMember !== null) {
+            if ($existingMember->deleted_at === null) {
+                $this->response->statusCode = 400; // Bad Request
+                return [
+                    'message' => 'O utilizador já é membro desta família.',
+                    'status' => 'error',
+                ];
+            }
+
+            // Se o utilizador já tinha registo na família, apenas atualizamos o deleted_at para null
+            $existingMember->deleted_at = null;
+            if (!$existingMember->save(false)) {
+                $this->response->statusCode = 500; // Internal Server Error
+                return [
+                    'message' => 'Falha ao entrar na família.',
+                    'status' => 'error',
+                    'errors' => $existingMember->errors,
+                ];
+            }
+
+            // Atribuir a role de membro ao utilizador que entrou na família
+            Role::set($this->user->id, Role::Member);
+
+            $this->response->statusCode = 200; // OK
+            return [
+                'message' => 'Entrou na familia com sucesso.',
+                'status' => 'success',
+                'familia' => $familia
+            ];
+        }
+
         // Adicionar o utilizador autenticado como membro da família
         $membroFamilia = new MembroFamilia();
         $membroFamilia->id_familia = $familia->id;
@@ -266,14 +314,12 @@ class FamiliaController extends Controller
             $this->response->statusCode = 200; // OK
             
             // Atribuir a role de membro ao utilizador que entrou na família
-            FamiliaRole::set($this->user->id, FamiliaRole::MEMBER); 
+            Role::set($this->user->id, Role::Member); 
 
-            $familia->owner->loadRole(); // Carregar a role do owner da família
-            
             return [
                 'message' => 'Joined familia successfully.',
                 'status' => 'success',
-                'familia' => $familia->toArray([], ['owner']),
+                'familia' => $familia
             ];
         }
 
@@ -287,7 +333,56 @@ class FamiliaController extends Controller
     }
 
     /**
-     * Endpoint: /backend/web/api/familia/{id}
+     * Endpoint: /api/familia/{id}/leave
+     * 
+     * Método: DELETE
+     * Remove o utilizador autenticado da família
+     */
+    public function actionLeave($id) {
+        $model = Familia::findOne([
+            'id' => $id,
+            'deleted_at' => null,
+        ]);
+
+        $membroFamilia = MembroFamilia::isUserMemberOfFamily($this->user->id, $id);
+
+        // Se um modelo não foi encontrado, retornar um erro
+        if ($model === null || $membroFamilia === false) {
+            $this->response->statusCode = 404;
+            return [
+                "message" => "Familia não foi encontrada",
+                "status" => "error"
+            ];
+        }
+
+        // Verificar se o utilizador não é o owner da família, pois o owner não pode sair da família sem antes transferir a propriedade
+        if (Yii::$app->user->can(Role::Owner)) {
+            $this->response->statusCode = 403;
+            return [
+                "message" => "O owner da família não pode sair da família sem antes transferir a propriedade.",
+                "status" => "error",
+                "errors" => [ "O owner da família não pode sair da família sem antes transferir a propriedade." ]
+            ];
+        }
+
+        // Remover o utilizador da família, meter como deleted_at, e mudar a role para "pendente"
+        MembroFamilia::updateAll(
+            ['deleted_at' => time()],
+            ['id_familia' => $model->id, 'id_user' => $this->user->id]
+        );
+
+        // Define a role do utilizador para "pendente"
+        Role::set($this->user->id, Role::Pending);
+
+        $this->response->statusCode = 200; // OK
+        return [
+            "message" => "Saiu da familia com sucesso",
+            "status" => "success"
+        ];
+    }
+
+    /**
+     * Endpoint: /api/familia/{id}
      * 
      * Método: PUT
      * Recebe um JSON com os campos todos, e atualiza tudo (exceto as datas de criação e atualização)
@@ -312,7 +407,8 @@ class FamiliaController extends Controller
         // verificar que o user atual é líder da família que quer atualizar
         // Tem que ter a role de "lider" para poder atualizar a família
         // Tem que ser membro da família para poder atualizar a família
-        if (!Yii::$app->authManager->checkAccess($this->user->id, "editFamily") || !MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => $this->user->id])) {
+        if (!Yii::$app->authManager->checkAccess($this->user->id, "edit" + Table::Familia->value) 
+            || !MembroFamilia::findOne(['id_familia' => $model->id, 'id_user' => $this->user->id])) {
             $this->response->statusCode = 403;
 
             return [
@@ -345,7 +441,7 @@ class FamiliaController extends Controller
     }
 
     /**
-     * Endpoint: /backend/web/api/familia/{id}
+     * Endpoint: /api/familia/{id}
      * 
      * Método: DELETE
 	 * Soft Delete: nao apaga a linha, apenas preenche o deleted_at
@@ -353,13 +449,14 @@ class FamiliaController extends Controller
     public function actionDelete($id)
     {
 		// Verificar se o user atual tem premissão para eliminar a familia
-		if (!Yii::$app->authManager->checkAccess($this->user->id, "eliminateFamily")) {
+        $deleteFamilyPermission = "delete" . ucfirst(Table::Familia->value);
+		if (!Yii::$app->authManager->checkAccess($this->user->id, $deleteFamilyPermission)) {
 			$this->response->statusCode = 403;
 
 			return [
 				"message" => "Não tens permissões para apagar esta família",
 				"status" => "error",
-
+				"errors" => [ "Permissões insuficientes." ]
 			];
 		}
 
@@ -379,16 +476,6 @@ class FamiliaController extends Controller
 			];
 		}
 
-		// verificar que o user atual é o owner da familia que quer eliminar
-		if ($model->owner_id != $this->user->id) {
-			$this->response->statusCode = 403;
-
-			return [
-				"message" => "Não és o dono desta familia",
-				"status" => "error",
-			];
-		}
-
 		$model->deleted_at = time();
 
 		if (!$model->save(false)) {
@@ -402,20 +489,25 @@ class FamiliaController extends Controller
 			];
 		}
 
-        $model->owner->loadRole(); // Carregar a role do owner da família
+        $deletedModel = $model; // Guardar o modelo antes de eliminar os membros
 
         // Remvover todos os membros da família e definir a role deles para "pendente"
         // Isto inclui o owner
         $model->removeAllMembers();
 
         // Eliminar verdadeiramente a família da base de dados
-        $model->delete();
+        $model->deleted_at = time();
+
+        $model->save(false);
+
+        // Update user role
+        Role::set($this->user->id, Role::Pending);
 
         $this->response->statusCode = 200; 
         return [
             "message" => "Familia eliminada com sucesso",
             "status" => "success",
-            "familia" => $model
+            "familia" => $deletedModel->toArray([], ['codigo']),
         ];
     }
 }

@@ -2,24 +2,22 @@
 
 namespace common\models;
 
-use common\models\User;
-
 use Yii;
 
 /**
  * This is the model class for table "despesa".
  *
  * @property int $id
- * @property int $id_user
  * @property int $id_bolsa
- * @property string $descricao
+ * @property int $id_criador
+ * @property string $nome
  * @property float $valor
  * @property int $created_at
  * @property int $updated_at
  * @property int|null $deleted_at
  *
  * @property Bolsa $bolsa
- * @property User $user
+ * @property User $criador
  */
 class Despesa extends \yii\db\ActiveRecord
 {
@@ -40,13 +38,12 @@ class Despesa extends \yii\db\ActiveRecord
     {
         return [
             [['deleted_at'], 'default', 'value' => null],
-            [['updated_at'], 'default', 'value' => 0],
-            [['id_user', 'id_bolsa', 'descricao', 'valor'], 'required'],
-            [['id_user', 'id_bolsa', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['id_bolsa', 'id_criador', 'nome', 'valor', 'created_at', 'updated_at'], 'required'],
+            [['id_bolsa', 'id_criador', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
             [['valor'], 'number'],
-            [['descricao'], 'string', 'max' => 255],
+            [['nome'], 'string', 'max' => 255],
             [['id_bolsa'], 'exist', 'skipOnError' => true, 'targetClass' => Bolsa::class, 'targetAttribute' => ['id_bolsa' => 'id']],
-            [['id_user'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['id_user' => 'id']],
+            [['id_criador'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['id_criador' => 'id']],
         ];
     }
 
@@ -57,9 +54,9 @@ class Despesa extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'id_user' => 'Id User',
             'id_bolsa' => 'Id Bolsa',
-            'descricao' => 'Descricao',
+            'id_criador' => 'Id Criador',
+            'nome' => 'Nome',
             'valor' => 'Valor',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
@@ -78,13 +75,13 @@ class Despesa extends \yii\db\ActiveRecord
     }
 
     /**
-     * Gets query for [[User]].
+     * Gets query for [[Criador]].
      *
      * @return \yii\db\ActiveQuery
      */
-    public function getUser()
+    public function getCriador()
     {
-        return $this->hasOne(User::class, ['id' => 'id_user']);
+        return $this->hasOne(User::class, ['id' => 'id_criador']);
     }
 
 }

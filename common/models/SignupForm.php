@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace common\models;
 
-use common\components\FamiliaRole;
+use common\components\Role;
 use common\models\User;
 use Yii;
 use yii\base\Model;
@@ -76,7 +76,7 @@ class SignupForm extends Model
             }
             
             // Atribuir role padrão (pendente) ao utilizador recém-criado
-            FamiliaRole::set($user->getId(), FamiliaRole::PENDING);
+            Role::set($user->getId(), Role::Pending);
             
             $transaction->commit();
         }
