@@ -46,6 +46,8 @@ class m261228_154717_create_convite_table extends Migration
      */
     public function safeDown()
     {
+        $this->dropForeignKey('fk-convite-id_familia', '{{%convite}}');
+        $this->dropForeignKey('fk-convite-id_codigo', '{{%convite}}');
         $this->dropTable('{{%convite}}');
     }
 }

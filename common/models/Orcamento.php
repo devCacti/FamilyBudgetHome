@@ -220,7 +220,8 @@ class Orcamento extends \yii\db\ActiveRecord
      */
     public function getBolsas()
     {
-        return $this->hasMany(Bolsa::class, ['id_orcamento' => 'id']);
+        return $this->hasMany(Bolsa::class, ['id_orcamento' => 'id'])
+            ->andWhere(['deleted_at' => null]);
     }
 
     /**

@@ -18,6 +18,7 @@ class m261228_154440_create_despesa_table extends Migration
             'id_criador' => $this->integer()->notNull(),
             'nome' => $this->string()->notNull(),
             'valor' => $this->float()->notNull(),
+            'mensal' => $this->boolean()->notNull()->defaultValue(false),
             'created_at' => $this->integer()->notNull(),
             'updated_at' => $this->integer()->notNull(),
             'deleted_at' => $this->integer()->defaultValue(null),
@@ -49,6 +50,9 @@ class m261228_154440_create_despesa_table extends Migration
      */
     public function safeDown()
     {
+        // Remover chaves estrangeiras antes de eliminar a tabela
+        $this->dropForeignKey('fk-despesa-id_bolsa', '{{%despesa}}');
+        $this->dropForeignKey('fk-despesa-id_criador', '{{%despesa}}');
         $this->dropTable('{{%despesa}}');
     }
 }

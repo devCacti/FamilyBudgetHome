@@ -101,10 +101,10 @@ class RbacController extends Controller
         $auth->addChild($member, $permissions[Table::Rendimento->value]['delete']); //? Pode ser for dele
 
         // - Bolsas
-        $auth->addChild($member, $permissions[Table::Bolsa->value]['create']);
+        //! Não pode criar bolsa
         $auth->addChild($member, $permissions[Table::Bolsa->value]['read']);   //? Pode ser for dele
-        $auth->addChild($member, $permissions[Table::Bolsa->value]['update']); //? Pode ser for dele
-        $auth->addChild($member, $permissions[Table::Bolsa->value]['delete']); //? Pode ser for dele
+        //! Não pode atualizar bolsa
+        //! Não pode eliminar bolsa
 
         // - Despesas
         $auth->addChild($member, $permissions[Table::Despesa->value]['create']);
@@ -112,7 +112,7 @@ class RbacController extends Controller
         $auth->addChild($member, $permissions[Table::Despesa->value]['update']); //? Pode ser for dele
         $auth->addChild($member, $permissions[Table::Despesa->value]['delete']); //? Pode ser for dele
 
-                // > LEADER
+        // > LEADER
         // - Familias
         //! Não pode criar familia
         $auth->addChild($leader, $permissions[Table::Familia->value]['read']);
@@ -126,6 +126,12 @@ class RbacController extends Controller
         $auth->addChild($leader, $permissions[Table::Orcamento->value]['delete']);
 
         $auth->addchild($leader, $member); // Leader herda todas as permissões do Member
+
+        // - Bolsas
+        $auth->addChild($leader, $permissions[Table::Bolsa->value]['create']);
+        //? Já tem permissão de leitura da bolsa (Vem do membro)
+        $auth->addChild($leader, $permissions[Table::Bolsa->value]['update']);
+        $auth->addChild($leader, $permissions[Table::Bolsa->value]['delete']);
 
         // > OWNER
         $auth->addChild($owner, $permissions[Table::Familia->value]['delete']);

@@ -6,6 +6,7 @@ use common\models\User;
 use common\models\MembroFamilia;
 use common\models\Familia;
 use common\models\Orcamento;
+use common\components\Role;
 use yii\rest\Controller;
 use api\modules\v1\components\BearerAuth;
 
@@ -30,7 +31,7 @@ class OrcamentoController extends Controller
                 [
                     'actions' => ['view', 'view-orcamento', 'create'],
                     'allow' => true,
-                    'roles' => ['lider'], // Só pode aceder a estas ações se estiver autenticado
+                    'roles' => [Role::Leader, Role::Owner], // Só pode aceder a estas ações se estiver autenticado
                 ],
             ],
         ];
@@ -66,7 +67,7 @@ class OrcamentoController extends Controller
         }
 
         // Obter a família pelo ID
-        $familia = Familia::getFamilyById($familiaId);
+        $familia = Familia::findOne(['id' => $familiaId, 'deleted_at' => null]);
 
         if (!$familia) {
             $this->response->statusCode = 404; // Not Found
@@ -151,7 +152,7 @@ class OrcamentoController extends Controller
 
         // Obter a família pelo ID
         // A verificação de ser membro da família já foi feita em cima
-        $familia = Familia::getFamilyById($familiaId);
+        $familia = Familia::findOne(['id' => $familiaId, 'deleted_at' => null]);
 
         if (!$familia) {
             $this->response->statusCode = 404; // Not Found
