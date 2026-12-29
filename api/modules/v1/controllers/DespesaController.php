@@ -2,25 +2,17 @@
 
 namespace api\modules\v1\controllers;
 
-use Yii;
-use yii\rest\Controller;
-
-use common\models\User;
 use common\models\MembroFamilia;
 use common\models\Despesa;
 use common\models\Orcamento;
 use common\models\Bolsa;
 use common\components\Role;
-use common\components\Table;
 use api\modules\v1\components\BearerAuth;
 
-
-
-class DespesaController extends Controller
+class DespesaController extends BaseApiController
 {
-    public ?User $user = null;
-    
-    public function behaviors() {
+    public function behaviors()
+    {
         $behaviors = parent::behaviors();
 
         $behaviors['authenticator'] = [
@@ -71,47 +63,31 @@ class DespesaController extends Controller
      * 
      * Método: GET
      * 
-     * Retorna todas as bolsas de um orçamento específico de uma família.
+     * Retorna todas as despesas de uma bolsa específica de uma família.
      */
     public function actionView($familiaId, $orcamentoId, $bolsaId)
     {
         // Verificar se o utilizador autenticado tem permissão para ver bolsas
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => 'Acesso negado. O utilizador não é membro desta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Acesso negado. O utilizador não é membro desta família.', 403);
         }
 
         // Verificar se o orçamento pertence à família
         $orcamento = Orcamento::findOne(['id' => $orcamentoId, 'deleted_at' => null]);
         if (!$orcamento || $orcamento->id_familia !== $familiaId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe um orçamento com este ID para esta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe um orçamento com este ID para esta família.', 404);
         }
 
         // Verificar se a bolsa pertence ao orçamento
         $bolsa = Bolsa::findOne(['id' => $bolsaId, 'deleted_at' => null]);
         if (!$bolsa || $bolsa->id_orcamento !== $orcamentoId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe uma bolsa com este ID para este orçamento.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe uma bolsa com este ID para este orçamento.', 404);
         }
 
         // Obter todas as despesas da bolsa
         $despesas = $bolsa->getDespesas()->where(['deleted_at' => null])->all();
 
-        return [
-            'message' => 'Despesas obtidas com sucesso.',
-            'status' => 'success',
-            'data' => $despesas,
-        ];
+        return $this->success($despesas, 'Despesas obtidas com sucesso.', 200);
     }
 
     /**
@@ -119,7 +95,7 @@ class DespesaController extends Controller
      * 
      * Método: POST
      * 
-     * Cria uma nova despesa para um bolsa específico de uma família.
+     * Cria uma nova despesa para uma bolsa específica de uma família.
      * 
      * @param int $familiaId
      * @param int $orcamentoId
@@ -131,31 +107,19 @@ class DespesaController extends Controller
     {
         // Verificar se o utilizador autenticado é membro da família
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => 'Acesso negado. O utilizador não é membro desta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Acesso negado. O utilizador não é membro desta família.', 403);
         }
 
         // Verificar se o orçamento pertence à família
         $orcamento = Orcamento::findOne(['id' => $orcamentoId, 'deleted_at' => null]);
         if (!$orcamento || $orcamento->id_familia !== $familiaId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe um orçamento com este ID para esta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe um orçamento com este ID para esta família.', 404);
         }
 
         // Verificar se a bolsa pertence ao orçamento
         $bolsa = Bolsa::findOne(['id' => $bolsaId, 'deleted_at' => null]);
         if (!$bolsa || $bolsa->id_orcamento !== $orcamentoId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe uma bolsa com este ID para este orçamento.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe uma bolsa com este ID para este orçamento.', 404);
         }
 
         // Obter os dados da despesa a ser criada a partir do corpo
@@ -174,14 +138,11 @@ class DespesaController extends Controller
         if (!$permitirExcederBolsa) {
             $totalDespesas = $bolsa->getDespesas()->where(['deleted_at' => null])->sum('valor');
             if (($totalDespesas + $valor) > $bolsa->valor_alocado) {
-                $this->response->statusCode = 400; // Bad Request
-                return [
-                    'message' => 'Não é permitido exceder o valor alocado da bolsa.',
-                    'status' => 'error',
-                    'errors' => [
-                        'valor' => ['O valor da despesa excede o valor alocado da bolsa.'],
-                    ],
-                ];
+                return $this->error(
+                    'Não é permitido exceder o valor alocado da bolsa.',
+                    400,
+                    ['valor' => ['O valor da despesa excede o valor alocado da bolsa.']]
+                );
             }
         }
 
@@ -193,14 +154,11 @@ class DespesaController extends Controller
             }
 
             if (($totalDespesasOrcamento + $valor) > $orcamento->valor_total) {
-                $this->response->statusCode = 400; // Bad Request
-                return [
-                    'message' => 'Não é permitido exceder o valor total do orçamento.',
-                    'status' => 'error',
-                    'errors' => [
-                        'valor' => ['O valor da despesa excede o valor total do orçamento.'],
-                    ],
-                ];
+                return $this->error(
+                    'Não é permitido exceder o valor total do orçamento.',
+                    400,
+                    ['valor' => ['O valor da despesa excede o valor total do orçamento.']]
+                );
             }
         }
 
@@ -216,20 +174,10 @@ class DespesaController extends Controller
         $despesa->updated_at = time();
 
         if (!$despesa->save()) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => 'Erro ao criar a despesa.',
-                'status' => 'error',
-                'errors' => $despesa->getErrors(),
-            ];
+            return $this->error('Erro ao criar a despesa.', 400, $despesa->getErrors());
         }
 
-        return [
-            'message' => 'Despesa criada com sucesso.',
-            'status' => 'success',
-            'despesa' => $despesa,
-        ];
-
+        return $this->success($despesa, 'Despesa criada com sucesso.', 201);
     }
 
     /**
@@ -250,43 +198,27 @@ class DespesaController extends Controller
     {
         // Verificar se o utilizador autenticado é membro da família
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => 'Acesso negado. O utilizador não é membro desta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Acesso negado. O utilizador não é membro desta família.', 403);
         }
 
-        // Verificar se o orçamemto e a bolsa pertencem à família
+        // Verificar se o orçamento e a bolsa pertencem à família
         $orcamento = Orcamento::findOne(['id' => $orcamentoId, 'deleted_at' => null]);
         if (!$orcamento || $orcamento->id_familia !== $familiaId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe um orçamento com este ID para esta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe um orçamento com este ID para esta família.', 404);
         }
 
         // Verificar se a bolsa pertence ao orçamento
         $bolsa = Bolsa::findOne(['id' => $bolsaId, 'deleted_at' => null]);
         if (!$bolsa || $bolsa->id_orcamento !== $orcamentoId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe uma bolsa com este ID para este orçamento.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe uma bolsa com este ID para este orçamento.', 404);
         }
 
         // Verificar se a despesa pertence à bolsa
         $despesa = Despesa::findOne(['id' => $despesaId, 'deleted_at' => null]);
         if (!$despesa || $despesa->id_bolsa !== $bolsaId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe uma despesa com este ID para esta bolsa.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe uma despesa com este ID para esta bolsa.', 404);
         }
-        
+
         // Atualizar os campos da despesa com os dados enviados pelo utilizador
         $despesa->nome = $this->request->bodyParams['nome'] ?? $despesa->nome;
         $despesa->valor = $this->request->bodyParams['valor'] ?? $despesa->valor;
@@ -294,19 +226,10 @@ class DespesaController extends Controller
         $despesa->updated_at = time();
 
         if (!$despesa->save(false)) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => 'Erro ao atualizar a despesa.',
-                'status' => 'error',
-                'errors' => $despesa->getErrors(),
-            ];
+            return $this->error('Erro ao atualizar a despesa.', 400, $despesa->getErrors() ?: null);
         }
 
-        return [
-            'message' => 'Despesa atualizada com sucesso.',
-            'status' => 'success',
-            'despesa' => $despesa,
-        ];
+        return $this->success($despesa, 'Despesa atualizada com sucesso.', 200);
     }
 
     /**
@@ -325,45 +248,29 @@ class DespesaController extends Controller
      * Body: {"valor": x}
      * Body: {"mensal": bool} 
      */
-
     public function actionPatch($familiaId, $orcamentoId, $bolsaId, $despesaId)
     {
         // Verificar se o utilizador autenticado é membro da família
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => 'Acesso negado. O utilizador não é membro desta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Acesso negado. O utilizador não é membro desta família.', 403);
         }
 
-        // Verificar se o orçamemto e a bolsa pertencem à família
+        // Verificar se o orçamento e a bolsa pertencem à família
         $orcamento = Orcamento::findOne(['id' => $orcamentoId, 'deleted_at' => null]);
         if (!$orcamento || $orcamento->id_familia !== $familiaId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe um orçamento com este ID para esta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe um orçamento com este ID para esta família.', 404);
         }
 
         // Verificar se a bolsa pertence ao orçamento
         $bolsa = Bolsa::findOne(['id' => $bolsaId, 'deleted_at' => null]);
         if (!$bolsa || $bolsa->id_orcamento !== $orcamentoId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe uma bolsa com este ID para este orçamento.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe uma bolsa com este ID para este orçamento.', 404);
         }
+
         // Verificar se a despesa pertence à bolsa
         $despesa = Despesa::findOne(['id' => $despesaId, 'deleted_at' => null]);
         if (!$despesa || $despesa->id_bolsa !== $bolsaId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe uma despesa com este ID para esta bolsa.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe uma despesa com este ID para esta bolsa.', 404);
         }
 
         $nome = $this->request->bodyParams['nome'] ?? null;
@@ -380,11 +287,7 @@ class DespesaController extends Controller
             $bolsa->acesso_global = $acesso_global;
         }
 
-        return [
-            'message' => 'Bolsa atualizada com sucesso.',
-            'status' => 'success',
-            'data' => $bolsa,
-        ];
+        return $this->success($bolsa, 'Bolsa atualizada com sucesso.', 200);
     }
 
     /**
@@ -402,31 +305,19 @@ class DespesaController extends Controller
     {
         // Verificar se o utilizador autenticado é membro da família
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => 'Acesso negado. O utilizador não é membro desta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Acesso negado. O utilizador não é membro desta família.', 403);
         }
 
-        // Verificar se o orçamemto e a bolsa pertencem à família
+        // Verificar se o orçamento e a bolsa pertencem à família
         $orcamento = Orcamento::findOne(['id' => $orcamentoId, 'deleted_at' => null]);
         if (!$orcamento || $orcamento->id_familia !== $familiaId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe um orçamento com este ID para esta família.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe um orçamento com este ID para esta família.', 404);
         }
 
         // Verificar se a bolsa pertence ao orçamento
         $bolsa = Bolsa::findOne(['id' => $bolsaId, 'deleted_at' => null]);
         if (!$bolsa || $bolsa->id_orcamento !== $orcamentoId) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => 'Não existe uma bolsa com este ID para este orçamento.',
-                'status' => 'error',
-            ];
+            return $this->error('Não existe uma bolsa com este ID para este orçamento.', 404);
         }
 
         // Ver a role do utilizador na família
@@ -434,24 +325,13 @@ class DespesaController extends Controller
 
         // Só Líderes podem remover bolsas
         if ($userRole !== Role::Leader) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => 'Acesso negado. Apenas líderes podem remover bolsas.',
-                'status' => 'error',
-            ];
+            return $this->error('Acesso negado. Apenas líderes podem remover bolsas.', 403);
         }
 
         if ($bolsa->delete()) {
-            return [
-                'message' => 'Bolsa removida com sucesso.',
-                'status' => 'success',
-            ];
+            return $this->success(null, 'Bolsa removida com sucesso.', 200);
         }
 
-        $this->response->statusCode = 500; // Internal Server Error
-        return [
-            'message' => 'Ocorreu um erro ao tentar remover a bolsa.',
-            'status' => 'error',
-        ];
-    } 
+        return $this->error('Ocorreu um erro ao tentar remover a bolsa.', 500);
+    }
 }

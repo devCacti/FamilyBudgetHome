@@ -2,18 +2,15 @@
 
 namespace api\modules\v1\controllers;
 
-use common\models\User;
 use common\models\MembroFamilia;
 use common\models\Orcamento;
 use common\models\Rendimento;
-use yii\rest\Controller;
 use api\modules\v1\components\BearerAuth;
 
-class RendimentoController extends Controller {
-
-    public ?User $user = null;
-
-    public function behaviors() {
+class RendimentoController extends BaseApiController
+{
+    public function behaviors()
+    {
         $behaviors = parent::behaviors();
 
         $behaviors['authenticator'] = [
@@ -60,48 +57,23 @@ class RendimentoController extends Controller {
     {
         // Caso o utilizador não faça parte da família, retornar um erro 403 Forbidden
         if (!MembroFamilia::isUserMemberOfFamily($this->user_id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-                'errors' => [
-                    'user' => 'O utilizador não é membro desta família.'
-                ]
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         // Obter o orçamento pelo ID
         $orcamento = Orcamento::getOrcamentoByIdAndFamilyId($orcamentoId, $familiaId);
         if (!$orcamento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Orçamento não encontrado para a família especificada.",
-                'status' => 'error',
-                'errors' => [
-                    'orcamento' => 'Orçamento não encontrado para a família especificada.'
-                ]
-            ];
+            return $this->error('Orçamento não encontrado para a família especificada.', 404);
         }
 
         $rendimentos = $orcamento->getRendimentos()->all();
 
         if (empty($rendimentos)) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Nenhum rendimento encontrado para este orçamento.",
-                'status' => 'error',
-                'errors' => [
-                    'rendimentos' => 'Nenhum rendimento encontrado para este orçamento.'
-                ]
-            ];
+            return $this->error('Nenhum rendimento encontrado para este orçamento.', 404);
         }
 
         // Lógica para visualizar os rendimentos do orçamento específico da família com o ID fornecido
-        return [
-            'message' => "Rendimentos do orçamento da família encontrados com sucesso",
-            'status' => 'success',
-            'rendimentos' => $rendimentos
-        ];
+        return $this->success($rendimentos, 'Rendimentos do orçamento da família encontrados com sucesso.', 200);
     }
 
     // GET v1/familia/<familia-id>/orcamentos/<orcamento-id>/rendimentos/<rendimento-id>
@@ -109,48 +81,23 @@ class RendimentoController extends Controller {
     {
         // Caso o utilizador não faça parte da família, retornar um erro 403 Forbidden
         if (!MembroFamilia::isUserMemberOfFamily($this->user_id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-                'errors' => [
-                    'user' => 'O utilizador não é membro desta família.'
-                ]
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         // Obter o orçamento pelo ID
         $orcamento = Orcamento::getOrcamentoByIdAndFamilyId($orcamentoId, $familiaId);
         if (!$orcamento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Orçamento não encontrado para a família especificada.",
-                'status' => 'error',
-                'errors' => [
-                    'orcamento' => 'Orçamento não encontrado para a família especificada.'
-                ]
-            ];
+            return $this->error('Orçamento não encontrado para a família especificada.', 404);
         }
 
         $rendimento = $orcamento->getRendimentos()->where(['id' => $rendimentoId])->one();
 
         if (!$rendimento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Rendimento não encontrado para este orçamento.",
-                'status' => 'error',
-                'errors' => [
-                    'rendimento' => 'Rendimento não encontrado para este orçamento.'
-                ]
-            ];
+            return $this->error('Rendimento não encontrado para este orçamento.', 404);
         }
 
         // Lógica para visualizar um rendimento específico do orçamento da família com o ID fornecido
-        return [
-            'message' => "Rendimento do orçamento da família encontrado com sucesso",
-            'status' => 'success',
-            'rendimento' => $rendimento
-        ];
+        return $this->success($rendimento, 'Rendimento do orçamento da família encontrado com sucesso.', 200);
     }
 
     // POST v1/familia/<familia-id>/orcamentos/<orcamento-id>/rendimentos
@@ -158,48 +105,25 @@ class RendimentoController extends Controller {
     public function actionCreate($familiaId, $orcamentoId)
     {
         if (!MembroFamilia::isUserMemberOfFamily($this->user_id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-                'errors' => [
-                    'user' => 'O utilizador não é membro desta família.'
-                ]
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         $orcamento = Orcamento::getOrcamentoByIdAndFamilyId($orcamentoId, $familiaId);
 
         if (!$orcamento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Orçamento não encontrado para a família especificada.",
-                'status' => 'error',
-                'errors' => [
-                    'orcamento' => 'Orçamento não encontrado para a família especificada.'
-                ]
-            ];
+            return $this->error('Orçamento não encontrado para a família especificada.', 404);
         }
 
         $rendimento = new Rendimento();
         $rendimento->id_orcamento = $orcamento->id;
         $rendimento->nome = $this->request->post('nome');
         $rendimento->valor = $this->request->post('valor');
-        
+
         if (!$rendimento->save()) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => "Erro ao criar o rendimento.",
-                'status' => 'error',
-                'errors' => $rendimento->getErrors()
-            ];
+            return $this->error('Erro ao criar o rendimento.', 400, $rendimento->getErrors());
         }
 
-        return [
-            'message' => "Rendimento criado com sucesso.",
-            'status' => 'success',
-            'rendimento' => $rendimento
-        ];
+        return $this->success($rendimento, 'Rendimento criado com sucesso.', 201);
     }
 
     // PUT v1/familia/<familia-id>/orcamentos/<orcamento-id>/rendimentos/<rendimento-id>
@@ -207,40 +131,19 @@ class RendimentoController extends Controller {
     public function actionUpdate($familiaId, $orcamentoId, $rendimentoId)
     {
         if (!MembroFamilia::isUserMemberOfFamily($this->user_id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-                'errors' => [
-                    'user' => 'O utilizador não é membro desta família.'
-                ]
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         $orcamento = Orcamento::getOrcamentoByIdAndFamilyId($orcamentoId, $familiaId);
 
         if (!$orcamento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Orçamento não encontrado para a família especificada.",
-                'status' => 'error',
-                'errors' => [
-                    'orcamento' => 'Orçamento não encontrado para a família especificada.'
-                ]
-            ];
+            return $this->error('Orçamento não encontrado para a família especificada.', 404);
         }
 
         $rendimento = $orcamento->getRendimentos()->where(['id' => $rendimentoId])->one();
 
         if (!$rendimento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Rendimento não encontrado para este orçamento.",
-                'status' => 'error',
-                'errors' => [
-                    'rendimento' => 'Rendimento não encontrado para este orçamento.'
-                ]
-            ];
+            return $this->error('Rendimento não encontrado para este orçamento.', 404);
         }
 
         $rendimento->nome = $this->request->post('nome', $rendimento->nome);
@@ -248,19 +151,10 @@ class RendimentoController extends Controller {
         $rendimento->mensal = $this->request->post('mensal', $rendimento->mensal);
 
         if (!$rendimento->save()) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => "Erro ao atualizar o rendimento.",
-                'status' => 'error',
-                'errors' => $rendimento->getErrors()
-            ];
+            return $this->error('Erro ao atualizar o rendimento.', 400, $rendimento->getErrors());
         }
 
-        return [
-            'message' => "Rendimento atualizado com sucesso.",
-            'status' => 'success',
-            'rendimento' => $rendimento
-        ];
+        return $this->success($rendimento, 'Rendimento atualizado com sucesso.', 200);
     }
 
     // PATCH v1/familia/<familia-id>/orcamentos/<orcamento-id>/rendimentos/<rendimento-id>
@@ -271,40 +165,19 @@ class RendimentoController extends Controller {
     public function actionPatch($familiaId, $orcamentoId, $rendimentoId)
     {
         if (!MembroFamilia::isUserMemberOfFamily($this->user_id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-                'errors' => [
-                    'user' => 'O utilizador não é membro desta família.'
-                ]
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         $orcamento = Orcamento::getOrcamentoByIdAndFamilyId($orcamentoId, $familiaId);
 
         if (!$orcamento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Orçamento não encontrado para a família especificada.",
-                'status' => 'error',
-                'errors' => [
-                    'orcamento' => 'Orçamento não encontrado para a família especificada.'
-                ]
-            ];
+            return $this->error('Orçamento não encontrado para a família especificada.', 404);
         }
 
         $rendimento = $orcamento->getRendimentos()->where(['id' => $rendimentoId])->one();
 
         if (!$rendimento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Rendimento não encontrado para este orçamento.",
-                'status' => 'error',
-                'errors' => [
-                    'rendimento' => 'Rendimento não encontrado para este orçamento.'
-                ]
-            ];
+            return $this->error('Rendimento não encontrado para este orçamento.', 404);
         }
 
         // Atualizar apenas os campos fornecidos no corpo da requisição
@@ -323,78 +196,38 @@ class RendimentoController extends Controller {
         }
 
         if (!$rendimento->save()) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => "Erro ao atualizar o rendimento.",
-                'status' => 'error',
-                'errors' => $rendimento->getErrors()
-            ];
+            return $this->error('Erro ao atualizar o rendimento.', 400, $rendimento->getErrors());
         }
 
-        return [
-            'message' => "Rendimento atualizado com sucesso.",
-            'status' => 'success',
-            'rendimento' => $rendimento
-        ];
+        return $this->success($rendimento, 'Rendimento atualizado com sucesso.', 200);
     }
 
     // DELETE v1/familia/<familia-id>/orcamentos/<orcamento-id>/rendimentos/<rendimento-id>
     public function actionDelete($familiaId, $orcamentoId, $rendimentoId)
     {
         if (!MembroFamilia::isUserMemberOfFamily($this->user_id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-                'errors' => [
-                    'user' => 'O utilizador não é membro desta família.'
-                ]
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         $orcamento = Orcamento::getOrcamentoByIdAndFamilyId($orcamentoId, $familiaId);
 
         if (!$orcamento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Orçamento não encontrado para a família especificada.",
-                'status' => 'error',
-                'errors' => [
-                    'orcamento' => 'Orçamento não encontrado para a família especificada.'
-                ]
-            ];
+            return $this->error('Orçamento não encontrado para a família especificada.', 404);
         }
 
         $rendimento = $orcamento->getRendimentos()->where(['id' => $rendimentoId])->one();
 
         if (!$rendimento) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Rendimento não encontrado para este orçamento.",
-                'status' => 'error',
-                'errors' => [
-                    'rendimento' => 'Rendimento não encontrado para este orçamento.'
-                ]
-            ];
+            return $this->error('Rendimento não encontrado para este orçamento.', 404);
         }
 
         // Marcar o rendimento como eliminado (soft delete)
         $rendimento->deleted_at = date('Y-m-d H:i:s');
 
         if (!$rendimento->save()) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => "Erro ao eliminar o rendimento.",
-                'status' => 'error',
-                'errors' => $rendimento->getErrors()
-            ];
+            return $this->error('Erro ao eliminar o rendimento.', 400, $rendimento->getErrors());
         }
 
-        return [
-            'message' => "Rendimento eliminado com sucesso.",
-            'status' => 'success',
-            'rendimento' => $rendimento
-        ];
+        return $this->success($rendimento, 'Rendimento eliminado com sucesso.', 200);
     }
-    
 }

@@ -2,20 +2,16 @@
 
 namespace api\modules\v1\controllers;
 
-use common\models\User;
 use common\models\MembroFamilia;
 use common\models\Familia;
 use common\models\Orcamento;
 use common\components\Role;
-use yii\rest\Controller;
 use api\modules\v1\components\BearerAuth;
 
-
-class OrcamentoController extends Controller
+class OrcamentoController extends BaseApiController
 {
-    public ?User $user = null;
-
-    public function behaviors() {
+    public function behaviors()
+    {
         $behaviors = parent::behaviors();
 
         $behaviors['authenticator'] = [
@@ -59,47 +55,31 @@ class OrcamentoController extends Controller
     {
         // Caso o utilizador não faça parte da família, retornar um erro 403 Forbidden
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         // Obter a família pelo ID
         $familia = Familia::findOne(['id' => $familiaId, 'deleted_at' => null]);
 
         if (!$familia) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Família não encontrada.",
-                'status' => 'error',
-            ];
+            return $this->error('Família não encontrada.', 404);
         }
 
         $orcamentos = $familia->getOrcamentos()->all();
 
         if (empty($orcamentos)) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Nenhum orçamento encontrado para esta família.",
-                'status' => 'error',
-            ];
+            return $this->error('Nenhum orçamento encontrado para esta família.', 404);
         }
 
         // Lógica para visualizar o orçamento da família com o ID fornecido
-        return [
-            'message' => "Visualizando os orçamentos da família com ID: $familiaId",
-            'orcamentos' => [
-                'id',
-                'id_familia',
-                'mes',
-                'ano',
-                'created_at',
-                'updated_at',
-            ],
-            'status' => 'success',
-        ];
+        return $this->success([
+            'id',
+            'id_familia',
+            'mes',
+            'ano',
+            'created_at',
+            'updated_at',
+        ], "Orçamentos da família com ID $familiaId obtidos com sucesso.", 200);
     }
 
     // GET v1/familia/<familia-id>/orcamentos/<orcamento-id>
@@ -107,35 +87,23 @@ class OrcamentoController extends Controller
     {
         // Caso o utilizador não faça parte da família, retornar um erro 403 Forbidden
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         // Caso o orçamento não exista, retornar um erro 404 Not Found
         $orcamento = Orcamento::getOrcamentoById($orcamentoId);
 
         // Verificar se o orçamento pertence à família
-        if (!$orcamento 
-        || !Orcamento::isOrcamentoBelongsToFamily($orcamento, $familiaId) 
-        || $orcamento->deleted_at !== null)
-        {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Orçamento não encontrado.",
-                'status' => 'error',
-            ];
+        if (
+            !$orcamento
+            || !Orcamento::isOrcamentoBelongsToFamily($orcamento, $familiaId)
+            || $orcamento->deleted_at !== null
+        ) {
+            return $this->error('Orçamento não encontrado.', 404);
         }
 
         // Lógica para visualizar um orçamento específico da família com o ID fornecido
-        return [
-            'message' => "Orçamento da família encontrado com sucesso",
-            'status' => 'success',
-            'orcamento' => $orcamento,
-        ];
+        return $this->success($orcamento, 'Orçamento da família encontrado com sucesso.', 200);
     }
 
     // POST v1/familia/<familia-id>/orcamentos
@@ -143,11 +111,7 @@ class OrcamentoController extends Controller
     {
         // Caso o utilizador não faça parte da família, retornar um erro 403 Forbidden
         if (!MembroFamilia::isUserMemberOfFamily($this->user->id, $familiaId)) {
-            $this->response->statusCode = 403; // Forbidden
-            return [
-                'message' => "O utilizador não é membro desta família.",
-                'status' => 'error',
-            ];
+            return $this->error('O utilizador não é membro desta família.', 403);
         }
 
         // Obter a família pelo ID
@@ -155,11 +119,7 @@ class OrcamentoController extends Controller
         $familia = Familia::findOne(['id' => $familiaId, 'deleted_at' => null]);
 
         if (!$familia) {
-            $this->response->statusCode = 404; // Not Found
-            return [
-                'message' => "Família não encontrada.",
-                'status' => 'error',
-            ];
+            return $this->error('Família não encontrada.', 404);
         }
 
         $thisMonth = (int) date('n'); // Mês atual
@@ -167,30 +127,17 @@ class OrcamentoController extends Controller
 
         // Verificar se já existe um orçamento para o mês e ano atual
         if (Orcamento::isThisMonthYearExists($familiaId, $thisMonth, $thisYear)) {
-            $this->response->statusCode = 400; // Bad Request
-            return [
-                'message' => "Já existe um orçamento para este mês e ano.",
-                'status' => 'error',
-            ];
+            return $this->error('Já existe um orçamento para este mês e ano.', 400);
         }
 
         // Criar um novo orçamento para a família
         $orcamento = Orcamento::createOrcamento($familiaId, $thisMonth, $thisYear);
 
         if (!$orcamento->save()) {
-            $this->response->statusCode = 500; // Internal Server Error
-            return [
-                'message' => "Erro ao criar o orçamento. O orçamento não foi guardado.",
-                'status' => 'error',
-                'errors' => $orcamento->errors,
-            ];
+            return $this->error('Erro ao criar o orçamento. O orçamento não foi guardado.', 500, $orcamento->errors);
         }
 
         // Lógica para criar um novo orçamento para a família com o ID fornecido
-        return [
-            'message' => "Novo orçamento para a família com ID: $familiaId foi criado com sucesso.",
-            'status' => 'success',
-            'orcamento' => $orcamento,
-        ];
+        return $this->success($orcamento, "Novo orçamento para a família com ID $familiaId criado com sucesso.", 201);
     }
 }

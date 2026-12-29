@@ -26,6 +26,44 @@ return [
         ],
         'response' => [
             'format' => yii\web\Response::FORMAT_JSON,
+            'on beforeSend' => function ($event) {
+                $response = $event->sender;
+
+                if ($response->isSuccessful) {
+                    return;
+                }
+
+                $data = $response->data;
+                if (
+                    is_array($data)
+                    && array_key_exists('status', $data)
+                    && array_key_exists('message', $data)
+                    && array_key_exists('data', $data)
+                ) {
+                    return;
+                }
+
+                $defaultMessages = [
+                    400 => 'Pedido inválido.',
+                    401 => 'Não autenticado. Token em falta ou inválido.',
+                    403 => 'Acesso negado. Não tem permissões para realizar esta ação.',
+                    404 => 'Recurso não encontrado.',
+                    405 => 'Método HTTP não permitido.',
+                    422 => 'Dados inválidos.',
+                    500 => 'Erro interno do servidor.',
+                ];
+
+                $statusCode = $response->statusCode;
+                $message = (is_array($data) && !empty($data['message']))
+                    ? $data['message']
+                    : ($defaultMessages[$statusCode] ?? 'Ocorreu um erro ao processar o pedido.');
+
+                $response->data = [
+                    'status' => 'error',
+                    'message' => $message,
+                    'data' => null,
+                ];
+            },
         ],
         'user' => [
             'identityClass' => \common\models\User::class,
