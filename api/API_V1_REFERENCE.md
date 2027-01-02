@@ -118,7 +118,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 }
 ```
 - `deleted_at` is only present in the JSON when non-null (e.g., in the `DELETE /v1/familia/{id}` response).
-- `codigo` is only present when the authenticated user has `updateFamilia` permission (`leader`, `owner`, `admin`). For `member`, `codigo` is omitted.
+- `codigo` is only present when the authenticated user has `updateFamilia` permission (`leader` or `owner`). For `member`, `codigo` is omitted.
 
 ### `Orcamento`
 ```json
@@ -189,7 +189,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 | `pending` | Newly registered user without a family. Can only `POST /v1/familia/create` or `POST /v1/familia/join/{codigo}` (plus `/v1/auth/me`). |
 | `member` | Belongs to a family. Can view family (without invite code), manage `rendimentos`, view assigned `bolsas`, and manage own `despesas` in assigned `bolsas`. |
 | `leader` | Inherits `member`. Can view family with invite code, update family, manage `orcamentos`, manage all `bolsas`, and manage all `despesas` in the family. |
-| `owner` | Inherits `leader`. Cannot `leave` family without transferring ownership; only role (besides `admin`) that can `DELETE` the family. |
+| `owner` | Inherits `leader`. Cannot `leave` family without transferring ownership; only role that can `DELETE` the family. |
 
 ---
 
@@ -224,7 +224,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 
 #### `POST /v1/auth/login`
 - **Auth:** Public
-- **Description:** Authenticates a user and returns their Bearer token, profile, role, and active family (`familia.codigo` included only if user has `updateFamilia`, i.e. `leader`/`owner`/`admin`).
+- **Description:** Authenticates a user and returns their Bearer token, profile, role, and active family (`familia.codigo` included only for `leader`/`owner`).
 - **Body (JSON):**
   - `username` (`string`, required)
   - `password` (`string`, required)
@@ -259,7 +259,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 
 #### `GET /v1/auth/me`
 - **Auth:** Bearer token (any role)
-- **Description:** Returns the authenticated user's profile, role, and active family (`null` if `pending`). Includes `familia.codigo` only for `leader`/`owner`/`admin`.
+- **Description:** Returns the authenticated user's profile, role, and active family (`null` if `pending`). Includes `familia.codigo` only for `leader`/`owner`.
 - **Success (`200`):** `data` has the same shape as `data.user` in `login`.
 - **Errors:** `401` missing/invalid token; `405` wrong verb.
 
@@ -268,7 +268,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 ### 5.2 Família (`FamiliaController`)
 
 #### `POST /v1/familia/create`
-- **Auth:** Bearer token (`pending` or `admin` — requires `createFamilia` permission)
+- **Auth:** Bearer token (`pending` — requires `createFamilia` permission)
 - **Description:** Creates a new family, generates an initial invite code, adds the user to `membro_familia`, and sets their role to `owner`.
 - **Body (JSON):**
   - `nome` (`string`, required, max 255 chars)
@@ -276,20 +276,20 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 - **Errors:** `400` user already belongs to an active family; `401` unauthenticated; `403` lacks `createFamilia`; `422` validation error (`nome`).
 
 #### `GET /v1/familia/{id}`
-- **Auth:** Bearer token (`member`, `leader`, `owner`, `admin` — requires `readFamilia` + active membership)
+- **Auth:** Bearer token (`member`, `leader`, `owner` — requires `readFamilia` + active membership)
 - **URL params:** `id` (`int`, family ID)
-- **Description:** Returns details of the specified family. Includes `codigo` only for `leader`/`owner`/`admin`.
+- **Description:** Returns details of the specified family. Includes `codigo` only for `leader`/`owner`.
 - **Success (`200`):** `data` is the `Familia` object.
 - **Errors:** `401` unauthenticated; `403` lacks permission or not an active member of this family; `404` family not found or deleted.
 
 #### `GET /v1/familia/my-familia`
 - **Auth:** Bearer token (any role)
-- **Description:** Returns the authenticated user's current active family. Includes `codigo` only for `leader`/`owner`/`admin`.
+- **Description:** Returns the authenticated user's current active family. Includes `codigo` only for `leader`/`owner`.
 - **Success (`200`):** `data` is the `Familia` object.
 - **Errors:** `401` unauthenticated; `404` user does not belong to any active family.
 
 #### `POST /v1/familia/join/{codigo}`
-- **Auth:** Bearer token (`pending` or `admin` — requires `createFamilia`)
+- **Auth:** Bearer token (`pending` — requires `createFamilia`)
 - **URL params:** `codigo` (`string`, 6-char invitation code)
 - **Description:** Adds (or reactivates) the user as a `member` of the family matching `{codigo}` and automatically rotates the family's invitation code so the old code is invalidated.
 - **Success (`200`):** `data` is the `Familia` object (without `codigo`).
@@ -314,7 +314,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 - **Errors:** `401` unauthenticated; `403` user is the `owner` (cannot leave without transferring ownership); `404` family not found or user is not a member.
 
 #### `DELETE /v1/familia/{id}`
-- **Auth:** Bearer token (`owner` of this family, or `admin`)
+- **Auth:** Bearer token (`owner` of this family)
 - **URL params:** `id` (`int`, family ID)
 - **Description:** Soft-deletes the family, marks all memberships as deleted, and resets all active members' roles to `pending`.
 - **Success (`200`):** `data` is the deleted `Familia` object (with `deleted_at` and `codigo`).
@@ -328,19 +328,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 - **Auth:** Bearer token (`leader`, `owner` + active member of `familiaId`)
 - **URL params:** `familiaId` (`int`)
 - **Description:** Lists all active (non-deleted) monthly budgets of the family.
-- **Success (`200`):** `data` is an array of `Orcamento` objects:
-  ```json
-  [
-    {
-      "id": 1,
-      "id_familia": 10,
-      "mes": 1,
-      "ano": 2027,
-      "created_at": 1735000000,
-      "updated_at": 1735000000
-    }
-  ]
-  ```
+- **Success (`200`):** `data` is an array of `Orcamento` objects.
 - **Errors:** `401` unauthenticated; `403` role not allowed or not a member of `familiaId`; `404` family not found or no active budgets exist.
 
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}`
@@ -365,7 +353,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}/rendimentos`
 - **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`)
 - **Description:** Lists all active incomes for the specified budget.
-- **Success (`200`):** `data` is an array of `Rendimento` objects (`id`, `id_orcamento`, `id_rendimento_original`, `nome`, `valor`, `mensal`, `created_at`, `updated_at`, `deleted_at`).
+- **Success (`200`):** `data` is an array of `Rendimento` objects.
 - **Errors:** `401`, `403`, `404` (budget not found for family, or no active incomes exist).
 
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}/rendimentos/{rendimentoId}`
@@ -411,7 +399,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}/bolsas`
 - **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`)
 - **Description:** Lists active bags in the budget. `leader`/`owner` see all bags; `member` sees only bags assigned to them in `atribuicao_bolsa`.
-- **Success (`200`):** `data` is a sequential JSON array of `Bolsa` objects (`id`, `id_orcamento`, `nome`, `valor_alocado`, `mensal`, `created_at`, `updated_at`, `deleted_at`).
+- **Success (`200`):** `data` is a sequential JSON array of `Bolsa` objects.
 - **Errors:** `401`, `403`, `404`.
 
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}/bolsas/{bolsaId}`
@@ -455,7 +443,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}/bolsas/{bolsaId}/despesas`
 - **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`; `member` must be assigned to `bolsaId`)
 - **Description:** Lists all active expenses in the bag.
-- **Success (`200`):** `data` is an array of `Despesa` objects (`id`, `id_bolsa`, `id_criador`, `nome`, `valor`, `mensal` if present in DB, `created_at`, `updated_at`, `deleted_at`).
+- **Success (`200`):** `data` is an array of `Despesa` objects.
 - **Errors:** `401`, `403`, `404`.
 
 #### `POST /v1/familia/{familiaId}/orcamentos/{orcamentoId}/bolsas/{bolsaId}/despesas`
