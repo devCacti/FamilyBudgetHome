@@ -284,6 +284,16 @@ class DespesaController extends BaseApiController
             return $this->error('Erro ao criar a despesa.', 500, $despesa->getErrors() ?: null);
         }
 
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao", "familia/{$familiaId}/bolsa/{$bolsa->id}"],
+            'despesa',
+            'created',
+            $despesa->id,
+            $familiaId,
+            $orcamento->id,
+            $bolsa->id
+        );
+
         return $this->success($despesa, 'Despesa criada com sucesso.', 201);
     }
 
@@ -390,6 +400,16 @@ class DespesaController extends BaseApiController
         if (!$despesa->save(false)) {
             return $this->error('Erro ao atualizar a despesa.', 500, $despesa->getErrors() ?: null);
         }
+
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao", "familia/{$familiaId}/bolsa/{$bolsa->id}"],
+            'despesa',
+            'updated',
+            $despesa->id,
+            $familiaId,
+            $orcamento->id,
+            $bolsa->id
+        );
 
         return $this->success($despesa, 'Despesa atualizada com sucesso.', 200);
     }
@@ -500,6 +520,16 @@ class DespesaController extends BaseApiController
             return $this->error('Erro ao atualizar a despesa.', 500, $despesa->getErrors() ?: null);
         }
 
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao", "familia/{$familiaId}/bolsa/{$bolsa->id}"],
+            'despesa',
+            'updated',
+            $despesa->id,
+            $familiaId,
+            $orcamento->id,
+            $bolsa->id
+        );
+
         return $this->success($despesa, 'Despesa atualizada com sucesso.', 200);
     }
 
@@ -572,6 +602,16 @@ class DespesaController extends BaseApiController
         $despesa->updated_at = $now;
 
         if ($despesa->save(false)) {
+            $this->publishMqttEvent(
+                ["familia/{$familiaId}/gestao", "familia/{$familiaId}/bolsa/{$bolsa->id}"],
+                'despesa',
+                'deleted',
+                $despesa->id,
+                $familiaId,
+                $orcamento->id,
+                $bolsa->id
+            );
+
             return $this->success(null, 'Despesa removida com sucesso.', 200);
         }
 

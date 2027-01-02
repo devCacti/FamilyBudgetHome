@@ -127,6 +127,15 @@ class OrcamentoController extends BaseApiController
             return $this->error('Erro ao criar o orçamento. O orçamento não foi guardado.', 422, $orcamento->errors);
         }
 
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao"],
+            'orcamento',
+            'created',
+            $orcamento->id,
+            $familiaId,
+            $orcamento->id
+        );
+
         return $this->success($orcamento, "Novo orçamento para a família com ID $familiaId criado com sucesso.", 201);
     }
 }

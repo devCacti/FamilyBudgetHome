@@ -189,6 +189,15 @@ class RendimentoController extends BaseApiController
             return $this->error('Erro ao criar o rendimento.', 500, $rendimento->getErrors() ?: null);
         }
 
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao"],
+            'rendimento',
+            'created',
+            $rendimento->id,
+            $familiaId,
+            $orcamento->id
+        );
+
         return $this->success($rendimento, 'Rendimento criado com sucesso.', 201);
     }
 
@@ -261,6 +270,15 @@ class RendimentoController extends BaseApiController
         if (!$rendimento->save(false)) {
             return $this->error('Erro ao atualizar o rendimento.', 500, $rendimento->getErrors() ?: null);
         }
+
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao"],
+            'rendimento',
+            'updated',
+            $rendimento->id,
+            $familiaId,
+            $orcamento->id
+        );
 
         return $this->success($rendimento, 'Rendimento atualizado com sucesso.', 200);
     }
@@ -338,6 +356,15 @@ class RendimentoController extends BaseApiController
             return $this->error('Erro ao atualizar o rendimento.', 500, $rendimento->getErrors() ?: null);
         }
 
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao"],
+            'rendimento',
+            'updated',
+            $rendimento->id,
+            $familiaId,
+            $orcamento->id
+        );
+
         return $this->success($rendimento, 'Rendimento atualizado com sucesso.', 200);
     }
 
@@ -384,6 +411,15 @@ class RendimentoController extends BaseApiController
         if (!$rendimento->save(false)) {
             return $this->error('Erro ao eliminar o rendimento.', 500, $rendimento->getErrors() ?: null);
         }
+
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao"],
+            'rendimento',
+            'deleted',
+            $rendimento->id,
+            $familiaId,
+            $orcamento->id
+        );
 
         return $this->success($rendimento, 'Rendimento eliminado com sucesso.', 200);
     }

@@ -3,6 +3,7 @@
 namespace api\modules\v1\controllers;
 
 use api\modules\v1\components\BearerAuth;
+use common\components\MqttService;
 use common\components\Role;
 use common\models\User;
 use yii\filters\AccessControl;
@@ -69,6 +70,38 @@ class BaseApiController extends Controller
                 return in_array(Role::get($this->user->id), $roles, true);
             },
         ];
+    }
+
+    /**
+     * Publica um evento MQTT (Signal & Fetch) no(s) tópico(s) da família.
+     *
+     * @param string[] $topics
+     * @param string $entity
+     * @param string $action
+     * @param int $id
+     * @param int $familiaId
+     * @param int|null $orcamentoId
+     * @param int|null $bolsaId
+     */
+    protected function publishMqttEvent(
+        array $topics,
+        string $entity,
+        string $action,
+        int $id,
+        int $familiaId,
+        ?int $orcamentoId = null,
+        ?int $bolsaId = null
+    ): void {
+        MqttService::publishEvent(
+            $topics,
+            $entity,
+            $action,
+            $id,
+            $familiaId,
+            $this->user?->id,
+            $orcamentoId,
+            $bolsaId
+        );
     }
 
     /**

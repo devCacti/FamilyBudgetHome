@@ -33,4 +33,10 @@ return [
             'passwordHashCost' => 4,
         ],
     ],
+    'params' => [
+        'mqtt' => [
+            'enabled' => false,
+            'captureInMemory' => true,
+        ],
+    ],
 ];

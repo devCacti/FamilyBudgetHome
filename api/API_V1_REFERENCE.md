@@ -14,7 +14,7 @@ This document describes all endpoints in `api/modules/v1/controllers/` so an age
   - `Content-Type: application/json` (for `POST`, `PUT`, `PATCH`)
   - `Authorization: Bearer <token>` (for all protected endpoints; `<token>` is `user.auth_key` returned by `signup` or `login`)
 
-> **Routing note:** `api/config/main.php` currently defines `urlManager` rules for `auth`, `familia`, and `orcamento`. The URL patterns for `rendimento`, `bolsa`, and `despesa` below follow the REST hierarchy documented in their controllers and require matching `urlManager` rules before calling them over live HTTP.
+> **Routing:** All `v1` routes (`auth`, `familia`, `orcamento`, `rendimento`, `bolsa`, `despesa`) are configured in `api/config/main.php` under `components.urlManager.rules`.
 
 ---
 
@@ -475,3 +475,38 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 - **Description:** Soft-deletes the expense (`deleted_at = time()`) without affecting the parent bag.
 - **Success (`200`):** `data` is `null`.
 - **Errors:** `401`, `403`, `404`.
+
+---
+
+## 6. Real-Time Events via Mosquitto (MQTT)
+
+The API follows a **Signal & Fetch** pattern: after any successful write (`POST`, `PUT`, `PATCH`, `DELETE`), the server publishes a lightweight JSON notification (IDs/metadata only — never sensitive financial values) to Mosquitto (`127.0.0.1:1883` by default, configurable in `common/config/params.php` under `mqtt`). Clients subscribed to the relevant topic should then call the corresponding authenticated `GET` endpoint to fetch fresh data.
+
+### Topic Hierarchy & Role Subscriptions
+
+| Topic | Who should subscribe | Published events |
+| :--- | :--- | :--- |
+| `familia/{familiaId}/geral` | All family members (`owner`, `leader`, `member`) | `membro` (`joined`, `left`), `familia` (`updated`, `deleted`) |
+| `familia/{familiaId}/gestao` | Only `owner` and `leader` | `orcamento` (`created`), `rendimento` (`created`, `updated`, `deleted`), `bolsa` (`created`, `updated`, `deleted`), `despesa` (`created`, `updated`, `deleted`) |
+| `familia/{familiaId}/bolsa/{bolsaId}` | `member` (only for `bolsaId`s returned by `GET .../bolsas`) | `bolsa` (`updated`, `deleted`), `despesa` (`created`, `updated`, `deleted`) for that bag only |
+
+### Event Payload Structure
+```json
+{
+  "entity": "despesa",
+  "action": "created",
+  "id": 25,
+  "familia_id": 10,
+  "orcamento_id": 1,
+  "bolsa_id": 4,
+  "actor_id": 2,
+  "timestamp": 1735832400
+}
+```
+- `entity`: `"familia"` | `"membro"` | `"orcamento"` | `"rendimento"` | `"bolsa"` | `"despesa"`
+- `action`: `"created"` | `"updated"` | `"deleted"` | `"joined"` | `"left"`
+- `id`: ID of the affected entity (or `user.id` for `membro`)
+- `orcamento_id` / `bolsa_id`: `int|null` depending on the entity hierarchy
+- `actor_id`: ID of the user who triggered the change (clients can ignore events where `actor_id === currentUser.id` if they already updated local state)
+- `timestamp`: Unix timestamp in seconds
+

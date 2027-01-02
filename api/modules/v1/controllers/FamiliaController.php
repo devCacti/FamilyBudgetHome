@@ -246,6 +246,14 @@ class FamiliaController extends BaseApiController
 
         Role::set($this->user->id, Role::Member);
 
+        $this->publishMqttEvent(
+            ["familia/{$familia->id}/geral"],
+            'membro',
+            'joined',
+            $this->user->id,
+            $familia->id
+        );
+
         return $this->success($familia, 'Entrou na família com sucesso.', 200);
     }
 
@@ -286,6 +294,14 @@ class FamiliaController extends BaseApiController
         );
 
         Role::set($this->user->id, Role::Pending);
+
+        $this->publishMqttEvent(
+            ["familia/{$model->id}/geral"],
+            'membro',
+            'left',
+            $this->user->id,
+            $model->id
+        );
 
         return $this->success(null, 'Saiu da família com sucesso.', 200);
     }
@@ -341,6 +357,14 @@ class FamiliaController extends BaseApiController
         $model->updated_at = time();
 
         if ($model->save()) {
+            $this->publishMqttEvent(
+                ["familia/{$model->id}/geral"],
+                'familia',
+                'updated',
+                $model->id,
+                $model->id
+            );
+
             return $this->success(
                 $model->toArray([], ['codigo']),
                 'Família atualizada com sucesso.',
@@ -401,6 +425,14 @@ class FamiliaController extends BaseApiController
         // Remover todos os membros da família e definir a role deles para "pending"
         $model->removeAllMembers();
         Role::setAll($memberIds, Role::Pending);
+
+        $this->publishMqttEvent(
+            ["familia/{$model->id}/geral"],
+            'familia',
+            'deleted',
+            $model->id,
+            $model->id
+        );
 
         return $this->success(
             $model->toArray([], ['codigo']),

@@ -250,6 +250,16 @@ class BolsaController extends BaseApiController
             return $this->error('Erro ao criar a bolsa.', 500, $bolsa->errors ?: null);
         }
 
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao"],
+            'bolsa',
+            'created',
+            $bolsa->id,
+            $familiaId,
+            $orcamento->id,
+            $bolsa->id
+        );
+
         return $this->success($bolsa, 'Bolsa criada com sucesso.', 201);
     }
 
@@ -343,6 +353,16 @@ class BolsaController extends BaseApiController
         if (!$bolsa->save(false)) {
             return $this->error('Erro ao atualizar a bolsa.', 500, $bolsa->errors ?: null);
         }
+
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao", "familia/{$familiaId}/bolsa/{$bolsa->id}"],
+            'bolsa',
+            'updated',
+            $bolsa->id,
+            $familiaId,
+            $orcamento->id,
+            $bolsa->id
+        );
 
         return $this->success($bolsa, 'Bolsa atualizada com sucesso.', 200);
     }
@@ -442,6 +462,16 @@ class BolsaController extends BaseApiController
             return $this->error('Erro ao atualizar a bolsa.', 500, $bolsa->errors ?: null);
         }
 
+        $this->publishMqttEvent(
+            ["familia/{$familiaId}/gestao", "familia/{$familiaId}/bolsa/{$bolsa->id}"],
+            'bolsa',
+            'updated',
+            $bolsa->id,
+            $familiaId,
+            $orcamento->id,
+            $bolsa->id
+        );
+
         return $this->success($bolsa, 'Bolsa atualizada com sucesso.', 200);
     }
 
@@ -492,6 +522,16 @@ class BolsaController extends BaseApiController
         $bolsa->updated_at = $now;
 
         if ($bolsa->save(false)) {
+            $this->publishMqttEvent(
+                ["familia/{$familiaId}/gestao", "familia/{$familiaId}/bolsa/{$bolsa->id}"],
+                'bolsa',
+                'deleted',
+                $bolsa->id,
+                $familiaId,
+                $orcamento->id,
+                $bolsa->id
+            );
+
             return $this->success(null, 'Bolsa removida com sucesso.', 200);
         }
 

@@ -94,6 +94,27 @@ return [
                 
 
                 // Regras do RendimentoController
+                'GET v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/rendimentos' => 'v1/rendimento/view',
+                'GET v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/rendimentos/<rendimentoId:\d+>' => 'v1/rendimento/view-rendimento',
+                'POST v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/rendimentos' => 'v1/rendimento/create',
+                'PUT v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/rendimentos/<rendimentoId:\d+>' => 'v1/rendimento/update',
+                'PATCH v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/rendimentos/<rendimentoId:\d+>' => 'v1/rendimento/patch',
+                'DELETE v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/rendimentos/<rendimentoId:\d+>' => 'v1/rendimento/delete',
+
+                // Regras do BolsaController
+                'GET v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas' => 'v1/bolsa/view',
+                'GET v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>' => 'v1/bolsa/view-bolsa',
+                'POST v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas' => 'v1/bolsa/create',
+                'PUT v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>' => 'v1/bolsa/update',
+                'PATCH v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>' => 'v1/bolsa/patch',
+                'DELETE v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>' => 'v1/bolsa/delete',
+
+                // Regras do DespesaController
+                'GET v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>/despesas' => 'v1/despesa/view',
+                'POST v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>/despesas' => 'v1/despesa/create',
+                'PUT v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>/despesas/<despesaId:\d+>' => 'v1/despesa/update',
+                'PATCH v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>/despesas/<despesaId:\d+>' => 'v1/despesa/patch',
+                'DELETE v1/familia/<familiaId:\d+>/orcamentos/<orcamentoId:\d+>/bolsas/<bolsaId:\d+>/despesas/<despesaId:\d+>' => 'v1/despesa/delete',
 
 
                 // Regras Genéricas para qualquer controller e action com um parâmetro id
