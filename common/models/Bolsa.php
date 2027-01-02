@@ -2,24 +2,23 @@
 
 namespace common\models;
 
-use common\models\User;
-
 use Yii;
 
 /**
  * This is the model class for table "bolsa".
  *
  * @property int $id
- * @property int $id_familia
+ * @property int $id_orcamento
  * @property string $nome
  * @property float $valor_alocado
- * @property int $acesso_global
+ * @property int $mensal
  * @property int $created_at
  * @property int $updated_at
  * @property int|null $deleted_at
  *
+ * @property AtribuicaoBolsa[] $atribuicaoBolsas
  * @property Despesa[] $despesas
- * @property Familia $familia
+ * @property Orcamento $orcamento
  * @property User[] $users
  */
 class Bolsa extends \yii\db\ActiveRecord
@@ -41,12 +40,12 @@ class Bolsa extends \yii\db\ActiveRecord
     {
         return [
             [['deleted_at'], 'default', 'value' => null],
-            [['updated_at'], 'default', 'value' => 0],
-            [['id_familia', 'nome', 'valor_alocado'], 'required'],
-            [['id_familia', 'acesso_global', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['mensal'], 'default', 'value' => 1],
+            [['id_orcamento', 'nome', 'valor_alocado', 'created_at', 'updated_at'], 'required'],
+            [['id_orcamento', 'mensal', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
             [['valor_alocado'], 'number'],
             [['nome'], 'string', 'max' => 255],
-            [['id_familia'], 'exist', 'skipOnError' => true, 'targetClass' => Familia::class, 'targetAttribute' => ['id_familia' => 'id']],
+            [['id_orcamento'], 'exist', 'skipOnError' => true, 'targetClass' => Orcamento::class, 'targetAttribute' => ['id_orcamento' => 'id']],
         ];
     }
 
@@ -57,14 +56,24 @@ class Bolsa extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'ID',
-            'id_familia' => 'Id Familia',
+            'id_orcamento' => 'Id Orcamento',
             'nome' => 'Nome',
             'valor_alocado' => 'Valor Alocado',
-            'acesso_global' => 'Acesso Global',
+            'mensal' => 'Mensal',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
             'deleted_at' => 'Deleted At',
         ];
+    }
+
+    /**
+     * Gets query for [[AtribuicaoBolsas]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getAtribuicaoBolsas()
+    {
+        return $this->hasMany(AtribuicaoBolsa::class, ['id_bolsa' => 'id']);
     }
 
     /**
@@ -78,13 +87,13 @@ class Bolsa extends \yii\db\ActiveRecord
     }
 
     /**
-     * Gets query for [[Familia]].
+     * Gets query for [[Orcamento]].
      *
      * @return \yii\db\ActiveQuery
      */
-    public function getFamilia()
+    public function getOrcamento()
     {
-        return $this->hasOne(Familia::class, ['id' => 'id_familia']);
+        return $this->hasOne(Orcamento::class, ['id' => 'id_orcamento']);
     }
 
     /**
@@ -94,7 +103,9 @@ class Bolsa extends \yii\db\ActiveRecord
      */
     public function getUsers()
     {
-        return $this->hasMany(User::class, ['id' => 'user_id'])->viaTable('bolsa_user', ['bolsa_id' => 'id']);
+        return $this->hasMany(User::class, ['id' => 'id_user'])->viaTable('atribuicao_bolsa', ['id_bolsa' => 'id'], function ($query) {
+            $query->andWhere(['deleted_at' => null]); // Apenas usuários ativos
+        });
     }
 
 }

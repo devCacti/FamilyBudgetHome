@@ -5,7 +5,7 @@ namespace frontend\controllers;
 use Yii;
 use yii\web\Controller;
 use yii\filters\AccessControl;
-use common\components\FamiliaRole;
+use common\components\Role;
 use common\models\Familia;
 use common\models\Codigo;
 use common\models\User;
@@ -74,7 +74,7 @@ class FamiliaController extends Controller
                 $membro->save();
 
                 // Atribuir a role de líder ao utilizador que criou a família
-                FamiliaRole::set(Yii::$app->user->id, FamiliaRole::LEADER);
+                Role::set(Yii::$app->user->id, Role::Leader);
 
                 // Gerar um novo código para a família
                 Yii::$app->session->setFlash('success', 'Família criada com sucesso!');
@@ -125,7 +125,7 @@ class FamiliaController extends Controller
                 $membro->id_familia = $familia->id;
 
                 // Atribuir a role de membro ao utilizador que entrou na família
-                FamiliaRole::set(Yii::$app->user->id, FamiliaRole::MEMBER);
+                Role::set(Yii::$app->user->id, Role::Member);
 
                 if ($membro->save()) {
                     Yii::$app->session->setFlash('success', 'Entrou na família com sucesso!');
@@ -141,7 +141,7 @@ class FamiliaController extends Controller
         }
 
         // Dar Reset à role do utilizador para PENDING caso não seja possível entrar na família
-        FamiliaRole::set(Yii::$app->user->id, FamiliaRole::PENDING);
+        Role::set(Yii::$app->user->id, Role::Pending);
 
         return $this->render('escolher', ['model' => $model, 'codigo' => $textoCodigo]);
     }

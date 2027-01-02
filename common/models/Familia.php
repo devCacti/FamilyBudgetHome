@@ -3,34 +3,71 @@
 namespace common\models;
 
 use Yii;
-use common\components\FamiliaRole;
+use common\components\Role;
 
 /**
  * This is the model class for table "familia".
  *
  * @property int $id
- * @property int|null $id_codigo
  * @property string $nome
- * @property int $owner_id
- * @property int|null $created_at
- * @property int|null $updated_at
+ * @property int|null $id_codigo
+ * @property int|null $permitir_exceder_orcamento
+ * @property int|null $permitir_exceder_bolsa
+ * @property int $created_at
+ * @property int $updated_at
  * @property int|null $deleted_at
  *
- * @property Bolsa[] $bolsas
  * @property Codigo $codigo
- * @property Convite $convite
+ * @property Convite[] $convites
+ * @property MembroFamilia[] $membroFamilias
  * @property Orcamento[] $orcamentos
- * @property User $owner
  * @property User[] $users
  */
 class Familia extends \yii\db\ActiveRecord
 {
+
+
     /**
      * {@inheritdoc}
      */
     public static function tableName()
     {
         return 'familia';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function rules()
+    {
+        return [
+            [['updated_at'], 'default', 'value' => time()],
+            [['created_at'], 'default', 'value' => time()],
+            [['id_codigo', 'deleted_at'], 'default', 'value' => null],
+            [['permitir_exceder_bolsa'], 'default', 'value' => 0],
+            [['permitir_exceder_orcamento'], 'default', 'value' => 0],
+            [['nome', 'created_at', 'updated_at'], 'required'],
+            [['id_codigo', 'permitir_exceder_orcamento', 'permitir_exceder_bolsa', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
+            [['nome'], 'string', 'max' => 255],
+            [['id_codigo'], 'exist', 'skipOnError' => true, 'targetClass' => Codigo::class, 'targetAttribute' => ['id_codigo' => 'id']],
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function attributeLabels()
+    {
+        return [
+            'id' => 'ID',
+            'nome' => 'Nome',
+            'id_codigo' => 'Id Codigo',
+            'permitir_exceder_orcamento' => 'Permitir Exceder Orcamento',
+            'permitir_exceder_bolsa' => 'Permitir Exceder Bolsa',
+            'created_at' => 'Created At',
+            'updated_at' => 'Updated At',
+            'deleted_at' => 'Deleted At',
+        ];
     }
 
     /**
@@ -51,90 +88,149 @@ class Familia extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
-    {
-        return [
-            [['id_codigo', 'deleted_at'], 'default', 'value' => null],
-            [['updated_at'], 'default', 'value' => time()],
-            [['id_codigo', 'owner_id', 'created_at', 'updated_at', 'deleted_at'], 'integer'],
-            [['nome', 'owner_id'], 'required'],
-            [['nome'], 'string', 'max' => 255],
-            [['id_codigo'], 'exist', 'skipOnError' => true, 'targetClass' => Codigo::class, 'targetAttribute' => ['id_codigo' => 'id']],
-            [['owner_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['owner_id' => 'id']],
-        ];
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function attributeLabels()
-    {
-        return [
-            'id' => 'ID',
-            'id_codigo' => 'Id Codigo',
-            'nome' => 'Nome',
-            'owner_id' => 'Owner ID',
-            'created_at' => 'Created At',
-            'updated_at' => 'Updated At',
-            'deleted_at' => 'Deleted At',
-        ];
-    }
-
-    /**
-     * {@inheritdoc}
-     */
     public function fields()
     {
-        // Verificar se o campo deleted_at é nulo antes de retornar os campos
-        if ($this->deleted_at === null) {
-            return [
-                'id',
-                'nome',
-                'created_at',
-                'updated_at'
-            ];
-        }
-        return [
+        $fields = [
             'id',
             'nome',
+            'permitir_exceder_orcamento',
+            'permitir_exceder_bolsa',
+            'membros',
             'created_at',
-            'updated_at',
-            'deleted_at'
+            'updated_at'
         ];
+
+        if ($this->deleted_at !== null) {
+            $fields[] = 'deleted_at';
+        }
+
+        $fields['membros'] = function () {
+            return $this->getMembrosComRole(); // Retorna os membros com suas roles
+        };
+
+        return $fields;
     }
 
     /**
      * {@inheritdoc}
      */
-    public function extraFields()
-    {
+    public function extraFields(){
         return [
-            'owner',
-            'codigo'
+            'codigo' => function () {
+                return $this->getCodigo()->select(['id', 'codigo', 'descricao'])->one();
+            },
+            'convites',
+            'orcamentos'
         ];
     }
 
 
-    // CUSTOM QUERIES
-
+    // As nossas funções personalizadas
     /**
-     * Gets query for [[Owner]].
-     *
-     * @return \yii\db\ActiveQuery
+     * Gets a new unique invitation code for the family.
+     * 
+     * @return string|null The unique invitation code, null if failed.
      */
-    public function getOwner()
+    public function newInvitationCode()
     {
-        return $this->hasOne(User::class, ['id' => 'owner_id']);
+        // Gera um novo código de convite único pela classe Codigo
+        $code = Codigo::generateUniqueCode();
+
+        // Só associa o código; quem grava a família é o save() de quem chamou
+        $this->id_codigo = $code->id;
+
+        return $code->codigo;
     }
 
     /**
-     * Gets query for [[Bolsas]].
+     * Gets the invitation code for the family.
+     * 
+     * @return string|null The invitation code, null if not set.
+     */
+    public function getInvitationCode()
+    {
+        if ($this->codigo) {
+            return $this->codigo->codigo;
+        }
+        return null;
+    }
+
+    /**
+     * Gets query for [[MembroFamilias]].
      *
      * @return \yii\db\ActiveQuery
      */
-    public function getBolsas()
+    public function getMembrosFamilia()
     {
-        return $this->hasMany(Bolsa::class, ['id_familia' => 'id']);
+        return $this->hasMany(MembroFamilia::class, ['id_familia' => 'id'])
+            ->andWhere(['deleted_at' => null]);
+    }
+
+    public function getMembrosComRole()
+    {
+        $auth = Yii::$app->authManager;
+        $users = $this->getUsers()->select(['id', 'username'])->asArray()->all();
+
+        foreach ($users as &$user) {
+            $roles = $auth->getRolesByUser($user['id']);
+            $user['role'] = array_key_first($roles); // null se não tiver role
+        }
+
+        return $users;
+    }
+
+    /**
+     * Removes user with {@abstract id}
+     */
+    public function removeMember($userId)
+    {
+        // Remover o utilizador da família, meter como deleted_at, e mudar a role para "pendente"
+        MembroFamilia::updateAll(
+            ['deleted_at' => time()],
+            ['id_familia' => $this->id, 'id_user' => $userId]
+        );
+
+        // Define a role do utilizador para "pendente"
+        Role::set($userId, Role::Pending);
+    }
+
+    /**
+     * Removes all members from the family and sets their role to "pending".
+     */
+    public function removeAllMembers()
+    {
+        // Remover todos os membros da família, meter como deleted_at, e mudar a role para "pendente"
+        MembroFamilia::updateAll(
+            ['deleted_at' => time()],
+            ['id_familia' => $this->id]
+        );
+
+        // Define a role de todos os membros para "pendente"
+        Role::setAll($this->getUsers()->select(['id'])->column(), Role::Pending);
+    }
+
+
+    // Queries Geradas Automaticamente pelo Gii
+
+    /**
+     * Gets query for [[Codigo]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getCodigo()
+    {
+        return $this->hasOne(Codigo::class, ['id' => 'id_codigo'])
+            ->andWhere(['deleted_at' => null]);
+    }
+
+    /**
+     * Gets query for [[Convites]].
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getConvites()
+    {
+        return $this->hasMany(Convite::class, ['id_familia' => 'id']);
     }
 
     /**
@@ -147,86 +243,16 @@ class Familia extends \yii\db\ActiveRecord
         return $this->hasMany(Orcamento::class, ['id_familia' => 'id']);
     }
 
-    public function getCodigo()
-    {
-        return $this->hasOne(Codigo::class, ['id' => 'id_codigo']);
-    }
-
     /**
-     * Gets a new unique invitation code for the family.
-     * 
-     * @return string|null The unique invitation code, null if failed.
-     */
-    public function newInvitationCode()
-    {
-        // Gera um novo código de convite único pela classe Codigo
-        $code = Codigo::generateUniqueCode();
-
-        if ($code === null) {
-            return null; // não conseguiu gerar um código único
-        }
-
-        // Só associa o código; quem grava a família é o save() de quem chamou
-        $this->id_codigo = $code->id;
-
-        return $code->codigo;
-    }
-
-    /**
-     * Gets all users associated with this family
-     * 
-     * @return Yii\db\ActiveQuery<User>
+     * Gets query for [[Users]].
+     *
+     * @return \yii\db\ActiveQuery
      */
     public function getUsers()
     {
-        return $this->hasMany(User::class, ['id' => 'id_user'])
-            ->viaTable('membro_familia', ['id_familia' => 'id']);
+        return $this->hasMany(User::class, ['id' => 'id_user'])->viaTable('membro_familia', ['id_familia' => 'id'], function ($query) {
+            $query->andWhere(['deleted_at' => null]);
+        });
     }
 
-    /**
-     * Removes user with {@abstract id}
-     */
-    public function removeUser($userId)
-    {
-        // Remover o utilizador da família, meter como deleted_at, e mudar a role para "pendente"
-        MembroFamilia::updateAll(
-            ['deleted_at' => time()],
-            ['id_familia' => $this->id, 'id_user' => $userId]
-        );
-
-        // Define a role do utilizador para "pendente"
-        FamiliaRole::set($userId, FamiliaRole::PENDING);
-    }
-
-
-    /**
-     * Removes all users from the family and sets their roles to "pending".
-     * 
-     * @return void
-     */
-    public function removeAllMembers()
-    {
-        $users = $this->users;
-
-        foreach ($users as $user) {
-            // Remover o utilizador da família
-            MembroFamilia::deleteAll(['id_familia' => $this->id, 'id_user' => $user->id]);
-
-            // Define a role do utilizador para "pendente"
-            FamiliaRole::set($user->id, FamiliaRole::PENDING);
-        }
-    }
-    
-    public function afterSave($insert, $changedAttributes) {
-        parent::afterSave($insert, $changedAttributes);
-        
-        if ($insert) {
-            // Criar um novo orçamento depois da criação da familia
-            $orcamento = new Orcamento(); 
-            $orcamento->id_familia = $this->id;
-            $orcamento->mes = (int) date('n');
-            $orcamento->mes = (int) date('Y');
-            $orcamento->save();
-        }
-    }
 }
