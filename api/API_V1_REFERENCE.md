@@ -138,6 +138,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 {
   "id": 12,
   "id_orcamento": 1,
+  "id_criador": 5,
   "id_rendimento_original": null,
   "nome": "Salário Mensal",
   "valor": 1850.5,
@@ -147,6 +148,7 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
   "deleted_at": null
 }
 ```
+- `id_criador`: `int` (ID of the user who created the income).
 - `id_rendimento_original`: `int|null` (references the source income if copied from a previous month).
 
 ### `Bolsa`
@@ -352,12 +354,12 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}/rendimentos`
 - **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`)
-- **Description:** Lists all active incomes for the specified budget.
+- **Description:** Lists active incomes for the specified budget. `leader` and `owner` see all incomes in the budget; `member` only sees incomes where `id_criador == currentUser.id`.
 - **Success (`200`):** `data` is an array of `Rendimento` objects.
-- **Errors:** `401`, `403`, `404` (budget not found for family, or no active incomes exist).
+- **Errors:** `401`, `403`, `404` (budget not found for family, or no accessible active incomes exist).
 
 #### `GET /v1/familia/{familiaId}/orcamentos/{orcamentoId}/rendimentos/{rendimentoId}`
-- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`)
+- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`; `member` must be the income creator `id_criador`)
 - **Description:** Returns a single active income from the budget.
 - **Success (`200`):** `data` is a `Rendimento` object.
 - **Errors:** `401`, `403`, `404`.
@@ -368,11 +370,12 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
   - `nome` (`string`, required, max 255 chars)
   - `valor` (`number`, required, `> 0`)
   - `mensal` (`bool|0|1`, optional, defaults to `0`)
+- **Description:** Creates a new income with `id_criador` automatically set to the authenticated user's ID.
 - **Success (`201`):** `data` is the created `Rendimento` object.
 - **Errors:** `401`, `403`, `404`, `422` (missing fields, `valor <= 0`, invalid `mensal`).
 
 #### `PUT /v1/familia/{familiaId}/orcamentos/{orcamentoId}/rendimentos/{rendimentoId}`
-- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`)
+- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`; `member` must be the income creator `id_criador`)
 - **Body (JSON):**
   - `nome` (`string`, required)
   - `valor` (`number`, required, `> 0`)
@@ -381,13 +384,13 @@ All timestamps (`created_at`, `updated_at`, `deleted_at`) are Unix timestamps (`
 - **Errors:** `401`, `403`, `404`, `422`.
 
 #### `PATCH /v1/familia/{familiaId}/orcamentos/{orcamentoId}/rendimentos/{rendimentoId}`
-- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`)
+- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`; `member` must be the income creator `id_criador`)
 - **Body (JSON):** Any subset of `nome`, `valor` (`> 0`), `mensal` (`bool|0|1`).
 - **Success (`200`):** `data` is the updated `Rendimento` object.
 - **Errors:** `401`, `403`, `404`, `422`.
 
 #### `DELETE /v1/familia/{familiaId}/orcamentos/{orcamentoId}/rendimentos/{rendimentoId}`
-- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`)
+- **Auth:** Bearer token (`member`, `leader`, `owner` + active member of `familiaId`; `member` must be the income creator `id_criador`)
 - **Description:** Soft-deletes the income (`deleted_at = time()`).
 - **Success (`200`):** `data` is the soft-deleted `Rendimento` object.
 - **Errors:** `401`, `403`, `404`.

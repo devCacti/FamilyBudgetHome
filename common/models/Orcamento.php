@@ -179,6 +179,7 @@ class Orcamento extends \yii\db\ActiveRecord
         foreach ($rendimentos as $r) {
             $copyRendimento = new Rendimento();
             $copyRendimento->id_orcamento = $orcamento->id;
+            $copyRendimento->id_criador = $r->id_criador;
             $copyRendimento->nome = $r->nome;
             $copyRendimento->valor = $r->valor;
             $copyRendimento->mensal = 1;

@@ -109,11 +109,24 @@ abstract class ApiControllerTestCase extends Unit
         Orcamento $orcamento,
         string $nome = 'Salário Base',
         float $valor = 2000.0,
-        int $mensal = 1
+        int $mensal = 1,
+        ?User $criador = null
     ): Rendimento {
+        if ($criador === null) {
+            $membro = MembroFamilia::find()
+                ->where(['id_familia' => $orcamento->id_familia, 'deleted_at' => null])
+                ->orderBy(['created_at' => SORT_ASC])
+                ->one();
+            verify($membro)->notNull();
+            $criadorId = (int) $membro->id_user;
+        } else {
+            $criadorId = (int) $criador->id;
+        }
+
         $now = time();
         $rendimento = new Rendimento();
         $rendimento->id_orcamento = $orcamento->id;
+        $rendimento->id_criador = $criadorId;
         $rendimento->nome = $nome;
         $rendimento->valor = $valor;
         $rendimento->mensal = $mensal;

@@ -39,6 +39,7 @@ final class RendimentoControllerTest extends ApiControllerTestCase
         verify($createBody['status'])->equals('success');
         $rendimentoId = (int) $createBody['data']['id'];
         verify($createBody['data']['mensal'])->equals(1);
+        verify((int) $createBody['data']['id_criador'])->equals($member->id);
 
         // 2. Listar e consultar rendimento individual -> 200
         [$listStatus, $listBody] = $this->runApiAction(
@@ -278,5 +279,122 @@ final class RendimentoControllerTest extends ApiControllerTestCase
             $pending->auth_key
         );
         verify($pendingStatus)->equals(403);
+    }
+
+    public function testCreatorAndLeaderAccessControl(): void
+    {
+        $owner = $this->createUser('owner_rend_acl', Role::Owner);
+        $familia = $this->createFamilyWithOwner($owner, 'Família Rend ACL');
+
+        $leader = $this->createUser('leader_rend_acl', Role::Leader);
+        $this->addMemberToFamily($familia, $leader, Role::Leader);
+
+        $memberA = $this->createUser('member_a_rend_acl', Role::Member);
+        $this->addMemberToFamily($familia, $memberA, Role::Member);
+
+        $memberB = $this->createUser('member_b_rend_acl', Role::Member);
+        $this->addMemberToFamily($familia, $memberB, Role::Member);
+
+        $orcamento = $this->createOrcamentoForFamily($familia);
+
+        $rendMemberA = $this->createRendimentoForOrcamento($orcamento, 'Salário A', 1500.0, 1, $memberA);
+        $rendMemberB = $this->createRendimentoForOrcamento($orcamento, 'Salário B', 1200.0, 1, $memberB);
+
+        // Member A lista rendimentos -> só vê o seu próprio rendimento
+        [$listAStatus, $listABody] = $this->runApiAction(
+            RendimentoController::class,
+            'rendimento',
+            'view',
+            'GET',
+            ['familiaId' => (string) $familia->id, 'orcamentoId' => (string) $orcamento->id],
+            [],
+            $memberA->auth_key
+        );
+        verify($listAStatus)->equals(200);
+        verify(count($listABody['data']))->equals(1);
+        verify((int) $listABody['data'][0]['id'])->equals($rendMemberA->id);
+
+        // Leader e Owner listam rendimentos -> veem todos os rendimentos do orçamento
+        [$listLeaderStatus, $listLeaderBody] = $this->runApiAction(
+            RendimentoController::class,
+            'rendimento',
+            'view',
+            'GET',
+            ['familiaId' => (string) $familia->id, 'orcamentoId' => (string) $orcamento->id],
+            [],
+            $leader->auth_key
+        );
+        verify($listLeaderStatus)->equals(200);
+        verify(count($listLeaderBody['data']))->equals(2);
+
+        [$listOwnerStatus, $listOwnerBody] = $this->runApiAction(
+            RendimentoController::class,
+            'rendimento',
+            'view',
+            'GET',
+            ['familiaId' => (string) $familia->id, 'orcamentoId' => (string) $orcamento->id],
+            [],
+            $owner->auth_key
+        );
+        verify($listOwnerStatus)->equals(200);
+        verify(count($listOwnerBody['data']))->equals(2);
+
+        // Member B tenta GET individual, PUT, PATCH e DELETE no rendimento de Member A -> 403 em todos
+        $paramsA = [
+            'familiaId' => (string) $familia->id,
+            'orcamentoId' => (string) $orcamento->id,
+            'rendimentoId' => (string) $rendMemberA->id,
+        ];
+
+        [$bGetStatus] = $this->runApiAction(RendimentoController::class, 'rendimento', 'view-rendimento', 'GET', $paramsA, [], $memberB->auth_key);
+        verify($bGetStatus)->equals(403);
+
+        [$bPutStatus] = $this->runApiAction(RendimentoController::class, 'rendimento', 'update', 'PUT', $paramsA, ['nome' => 'Hack', 'valor' => 999], $memberB->auth_key);
+        verify($bPutStatus)->equals(403);
+
+        [$bPatchStatus] = $this->runApiAction(RendimentoController::class, 'rendimento', 'patch', 'PATCH', $paramsA, ['valor' => 999], $memberB->auth_key);
+        verify($bPatchStatus)->equals(403);
+
+        [$bDelStatus] = $this->runApiAction(RendimentoController::class, 'rendimento', 'delete', 'DELETE', $paramsA, [], $memberB->auth_key);
+        verify($bDelStatus)->equals(403);
+
+        // Leader consegue ver, editar e apagar rendimento criado por Member A -> 200
+        [$leaderGetStatus] = $this->runApiAction(RendimentoController::class, 'rendimento', 'view-rendimento', 'GET', $paramsA, [], $leader->auth_key);
+        verify($leaderGetStatus)->equals(200);
+
+        [$leaderPatchStatus, $leaderPatchBody] = $this->runApiAction(RendimentoController::class, 'rendimento', 'patch', 'PATCH', $paramsA, ['valor' => 1600.0], $leader->auth_key);
+        verify($leaderPatchStatus)->equals(200);
+        verify((float) $leaderPatchBody['data']['valor'])->equals(1600.0);
+
+        [$leaderDelStatus] = $this->runApiAction(RendimentoController::class, 'rendimento', 'delete', 'DELETE', $paramsA, [], $leader->auth_key);
+        verify($leaderDelStatus)->equals(200);
+
+        // Member A sem rendimentos ativos após remoção -> GET lista devolve 404 (não vê o de Member B)
+        [$listAEmptyStatus] = $this->runApiAction(
+            RendimentoController::class,
+            'rendimento',
+            'view',
+            'GET',
+            ['familiaId' => (string) $familia->id, 'orcamentoId' => (string) $orcamento->id],
+            [],
+            $memberA->auth_key
+        );
+        verify($listAEmptyStatus)->equals(404);
+
+        // Member B continua a ver o seu próprio rendimento
+        [$bOwnGetStatus] = $this->runApiAction(
+            RendimentoController::class,
+            'rendimento',
+            'view-rendimento',
+            'GET',
+            [
+                'familiaId' => (string) $familia->id,
+                'orcamentoId' => (string) $orcamento->id,
+                'rendimentoId' => (string) $rendMemberB->id,
+            ],
+            [],
+            $memberB->auth_key
+        );
+        verify($bOwnGetStatus)->equals(200);
     }
 }

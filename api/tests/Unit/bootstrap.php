@@ -91,6 +91,7 @@ use console\controllers\RbacController;
             'CREATE TABLE "rendimento" (
                 "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 "id_orcamento" INTEGER NOT NULL,
+                "id_criador" INTEGER NOT NULL,
                 "id_rendimento_original" INTEGER DEFAULT NULL,
                 "nome" VARCHAR(255) NOT NULL,
                 "valor" REAL NOT NULL,
@@ -98,7 +99,8 @@ use console\controllers\RbacController;
                 "created_at" INTEGER NOT NULL,
                 "updated_at" INTEGER NOT NULL,
                 "deleted_at" INTEGER DEFAULT NULL,
-                FOREIGN KEY ("id_orcamento") REFERENCES "orcamento" ("id") ON DELETE CASCADE
+                FOREIGN KEY ("id_orcamento") REFERENCES "orcamento" ("id") ON DELETE CASCADE,
+                FOREIGN KEY ("id_criador") REFERENCES "user" ("id") ON DELETE CASCADE
             )',
             'CREATE TABLE "bolsa" (
                 "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,

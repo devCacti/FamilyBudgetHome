@@ -57,6 +57,27 @@ class RendimentoController extends BaseApiController
         return null;
     }
 
+    /**
+     * Verifica se o utilizador autenticado tem papel de Leader ou Owner.
+     */
+    private function isLeaderOrOwner(): bool
+    {
+        $role = Role::get($this->user->id);
+        return $role === Role::Owner || $role === Role::Leader;
+    }
+
+    /**
+     * Verifica se o utilizador autenticado pode aceder/gerir o rendimento especificado.
+     */
+    private function userCanAccessRendimento(Rendimento $rendimento): bool
+    {
+        if ($this->isLeaderOrOwner()) {
+            return true;
+        }
+
+        return (int) $rendimento->id_criador === (int) $this->user->id;
+    }
+
     // GET v1/familia/<familia-id>/orcamentos/<orcamento-id>/rendimentos
     public function actionView($familiaId, $orcamentoId)
     {
@@ -79,7 +100,12 @@ class RendimentoController extends BaseApiController
             return $this->error('Orçamento não encontrado para a família especificada.', 404);
         }
 
-        $rendimentos = $orcamento->getRendimentos()->all();
+        $query = $orcamento->getRendimentos();
+        if (!$this->isLeaderOrOwner()) {
+            $query->andWhere(['id_criador' => $this->user->id]);
+        }
+
+        $rendimentos = $query->all();
 
         if (empty($rendimentos)) {
             return $this->error('Nenhum rendimento encontrado para este orçamento.', 404);
@@ -122,6 +148,10 @@ class RendimentoController extends BaseApiController
 
         if ($rendimento === null) {
             return $this->error('Rendimento não encontrado para este orçamento.', 404);
+        }
+
+        if (!$this->userCanAccessRendimento($rendimento)) {
+            return $this->error('Acesso negado. O utilizador não tem permissão para aceder a este rendimento.', 403);
         }
 
         return $this->success($rendimento, 'Rendimento do orçamento da família encontrado com sucesso.', 200);
@@ -169,6 +199,7 @@ class RendimentoController extends BaseApiController
         $now = time();
         $rendimento = new Rendimento();
         $rendimento->id_orcamento = $orcamento->id;
+        $rendimento->id_criador = $this->user->id;
         $rendimento->nome = $bodyParams['nome'] ?? null;
         $rendimento->valor = $bodyParams['valor'] ?? null;
         $rendimento->mensal = $mensal;
@@ -236,6 +267,10 @@ class RendimentoController extends BaseApiController
 
         if ($rendimento === null) {
             return $this->error('Rendimento não encontrado para este orçamento.', 404);
+        }
+
+        if (!$this->userCanAccessRendimento($rendimento)) {
+            return $this->error('Acesso negado. O utilizador não tem permissão para editar este rendimento.', 403);
         }
 
         $bodyParams = $this->request->getBodyParams();
@@ -317,6 +352,10 @@ class RendimentoController extends BaseApiController
 
         if ($rendimento === null) {
             return $this->error('Rendimento não encontrado para este orçamento.', 404);
+        }
+
+        if (!$this->userCanAccessRendimento($rendimento)) {
+            return $this->error('Acesso negado. O utilizador não tem permissão para editar este rendimento.', 403);
         }
 
         $bodyParams = $this->request->getBodyParams();
@@ -402,6 +441,10 @@ class RendimentoController extends BaseApiController
 
         if ($rendimento === null) {
             return $this->error('Rendimento não encontrado para este orçamento.', 404);
+        }
+
+        if (!$this->userCanAccessRendimento($rendimento)) {
+            return $this->error('Acesso negado. O utilizador não tem permissão para eliminar este rendimento.', 403);
         }
 
         $now = time();
